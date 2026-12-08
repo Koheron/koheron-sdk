@@ -1,7 +1,7 @@
 {
   "devDependencies": {
     "playwright-core": "1.64.0",
-    "terser": "5.51.2"
+    "terser": "5.51.3"
   },
   "private": true,
   "scripts": {
