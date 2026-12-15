@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import os
 import time
 from koheron import command, connect
 
@@ -46,14 +47,10 @@ class Cluster:
         return self.client.recv_tuple('ii')
 
 if __name__=="__main__":
-    # Define the IP addresses of the 4 Red Pitayas
-    hosts = ['192.168.1.14', '192.168.1.5', '192.168.1.13', '192.168.1.6']
-    clients = []
-    drivers = []
-
-    for i, host in enumerate(hosts):
-        clients.append(connect(host, 'cluster', restart=False))
-        drivers.append(Cluster(clients[i]))
+    hosts = [host.strip() for host in os.getenv('HOST', '').split(',')]
+    if len(hosts) != 4 or not all(hosts) or len(set(hosts)) != 4:
+        raise SystemExit('Set HOST to four distinct comma-separated board addresses, clock source first.')
+    drivers = [Cluster(connect(host, 'cluster', restart=False)) for host in hosts]
 
     for driver in drivers:
         driver.set_freq(10e6)

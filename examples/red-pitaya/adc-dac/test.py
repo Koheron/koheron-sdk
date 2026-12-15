@@ -17,7 +17,7 @@ class AdcDac:
 
 if __name__=="__main__":
     host = os.getenv('HOST', '192.168.1.100')
-    client = connect(host, name='adc_dac')
+    client = connect(host, name='adc-dac')
     driver = AdcDac(client)
     adc1, adc2 = driver.get_adc()
     print('adc1 = {}, adc2 = {}'.format(adc1, adc2))

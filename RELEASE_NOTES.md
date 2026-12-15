@@ -1,16 +1,13 @@
-# Koheron SDK V1 changelog
+# Koheron SDK V1.0 release notes
 
-V1 is under development. This is a functional changelog of the SDK as of
-13 October 2026, comparing these revisions:
+These release notes compare the V0 branch with the V1.0 candidate.
 
-- V0: [`master` at `d37dd080`](https://github.com/Koheron/koheron-sdk/tree/d37dd08061d0fc7e63d04b327c1fc530e054186c).
-- V1: [`V1` at `ab2c6186`](https://github.com/Koheron/koheron-sdk/tree/ab2c618648407386f9da21961cd98bf3a5a6724c).
+- V0 `master` at [`d37dd080`](https://github.com/Koheron/koheron-sdk/tree/d37dd08061d0fc7e63d04b327c1fc530e054186c).
+- V1.0 candidate at [`199b8abb`](https://github.com/Koheron/koheron-sdk/tree/199b8abb1388a41018c113a6877f713ab5e0d3d0).
 
-Related commits are grouped by their resulting behavior. This covers build
-tools, shared libraries, board support and the Linux runtime; changes to
-individual instruments are excluded. Some work also reached V0 after the
-V0.24 tag; see [changes already in V0](#changes-already-in-v0) before treating
-an item in the Git history as a V1-only change.
+The notes cover build tools, shared libraries, board support, the Linux runtime
+and selected instruments. The V0 comparison includes changes that reached
+`master` after the V0.24 tag. See [changes already in V0](#changes-already-in-v0).
 
 Boards still ship with V0. Use a V1 OS image for V1 instruments; a V1 image
 cannot run a V0 instrument. The [migration guide](MIGRATING.md) gives the
@@ -28,6 +25,7 @@ configuration and C++ edits needed for a minimal port.
 - [OS images and boot](#os-images-and-boot)
 - [Board management and deployment](#board-management-and-deployment)
 - [Board support and shared hardware drivers](#board-support-and-shared-hardware-drivers)
+- [Instrument highlights](#instrument-highlights)
 - [Tests and validation](#tests-and-validation)
 - [Changes already in V0](#changes-already-in-v0)
 
@@ -127,6 +125,8 @@ See the [development guide](docs/development.md) and
   assets. The instrument version remains in the separate `version` file.
 - Moved SDK commit provenance into package metadata. A commit-only change
   updates provenance without forcing a server recompile.
+- Fixed metadata generation for external projects and preserved instrument
+  compiler flags when parsing headers for RPC generation.
 
 See [instrument packaging](make/instrument.mk),
 [build caching (#855)](https://github.com/Koheron/koheron-sdk/pull/855),
@@ -163,6 +163,8 @@ component to the same Xilinx release.
   does not apply to it.
 - Boot firmware generation uses `.xsa` hardware handoffs and selects `xsdb`
   for Vitis 2024 and later, retaining the older `xsct` path for earlier tools.
+- Boards can select the FSBL and PMU console peripherals. ZynqMP builds can
+  pass native PMU compiler flags and select the Trusted Firmware console.
 
 See [compiler settings](docker/README.md),
 [toolchain updates (#804)](https://github.com/Koheron/koheron-sdk/pull/804),
@@ -184,6 +186,8 @@ See [compiler settings](docker/README.md),
 - Retained a legacy `/dev/xdevcfg` fallback in the loader. It does not provide
   the complete V1 Linux device/runtime environment; use a V1 image for V1
   projects.
+- Fixed fabric clock setup so the requested rate is assigned without double
+  rounding.
 - Added routed timing checks covering setup, hold, pulse width and bus skew.
   `ENFORCE_TIMING=1` makes failures fail the build; enforcement is opt-in at
   SDK level and can be enabled by a project. Passing these checks does not
@@ -282,6 +286,9 @@ through a deprecated compatibility layer.
   with their own entry point.
 - Fixed shutdown ordering: join session workers and stop drivers before
   destroying the services and mappings they can access.
+- Use `std::expected` to propagate hardware and configuration errors through
+  FPGA loading, memory mapping, SPI and instrument configuration. Custom code
+  that calls these interfaces directly may need to handle the new result types.
 
 See the [C++ migration steps](MIGRATING.md), [runtime code](server/runtime),
 [hardware services](server/hardware), [serverless build](server/serverless.mk)
@@ -302,6 +309,11 @@ and [shutdown ordering (#821)](https://github.com/Koheron/koheron-sdk/pull/821).
   Added scatter/gather WebSocket sends and ARM NEON WebSocket unmasking.
 - Fixed short I/O, WebSocket EOF/header handling, disconnect cleanup and
   session lifetime problems, including destruction while a worker is active.
+- Buffered input per TCP and Unix RPC session and moved owned arguments into
+  driver calls to reduce receive overhead and copies. Incomplete or malformed
+  commands terminate the session.
+- Kept standalone RPC container lengths at 32 bits on AArch64 to match the
+  existing wire format.
 - Disabled `MSG_ZEROCOPY` by default because safe use requires tracking
   asynchronous buffer completion; ordinary sends retain synchronous buffer
   lifetime guarantees.
@@ -328,6 +340,8 @@ See [array serialization (#687)](https://github.com/Koheron/koheron-sdk/pull/687
   invalid-socket value correctly, and check class discovery and runtime
   argument types. The basic C++ HTTP management API also exists in current
   V0; it is not a V1-only addition.
+- Fixed C++ client socket ownership during moves, reconnects and failed
+  initialization.
 - TypeScript initialization and read methods support Promises as well as the
   callback interface. Initialization has a timeout and failed initialization
   closes the socket pool. Reads validate frame sizes and reject failures.
@@ -335,6 +349,8 @@ See [array serialization (#687)](https://github.com/Koheron/koheron-sdk/pull/687
 - Consolidated shared browser components and their build dependencies under
   `web/`. The web build uses a dedicated Node 24 image and locked dependencies
   (TypeScript 7.0.2 at this revision).
+- Updated the web test dependency `undici` to 8.12.3 for security fixes.
+  [Dependency update #905](https://github.com/Koheron/koheron-sdk/pull/905)
 - Vendored the shared Flot plotting code in the repository,
   including its licenses. Canvas rendering and draw-time reductions improve
   shared plotting performance while retaining underlying data for exports.
@@ -370,6 +386,8 @@ See [Python client code](python/koheron),
   existing SSH host keys are preserved, and key generation completes before
   SSH starts. Service ordering coordinates image initialization and instrument
   startup.
+- Expand the mounted MMC root partition regardless of its controller index.
+  Configure supported FTDI adapters for a 1 ms receive latency on connection.
 - Added image manifests and `/etc/koheron-release` information recording the
   actual selected versions. Downloads are verified and published atomically.
 - Fail image construction on APT, chroot, mount, overlay and service-enable
@@ -405,6 +423,9 @@ and [U-Boot update (#854)](https://github.com/Koheron/koheron-sdk/pull/854).
 - The management web interface exposes installed/loaded state, activation and
   boot-default controls, live logs, system/build information and driver API
   metadata.
+- The management home page shows CPU frequency, diagnostic status and
+  board-specific telemetry such as voltage and power readings. The former RPC
+  session-rate dashboard has been removed along with server-side rate tracking.
 
 ### API additions
 
@@ -444,6 +465,12 @@ See the [management API](os/api/README.md),
 - Retained ALPHA15, ALPHA250, ALPHA250-4, ALPHA250-1G, ALPHA250-4-1G and Red
   Pitaya definitions. A board definition's presence is not evidence that every
   build or hardware combination has been tested.
+- Added three STEMlab 125-14 Gen 2 board packages alongside the original
+  model. All four presets build an FFT image with PNA available in the
+  instrument manager. Use the matching `stemlab-*.mk` selector when building
+  an instrument directly. [STEMlab board packages](boards/red-pitaya/README.md)
+- Fixed U-Boot EEPROM reads used to recover the factory MAC address on
+  supported Red Pitaya boards.
 - Removed the MicroZed, MYD-C7Z015, TE0745 and ZC706 definitions. Custom projects
   based on them need their own maintained board configuration.
 - Updated board definitions for the V1 `board.mk`, kernel, U-Boot and
@@ -458,11 +485,26 @@ See the [management API](os/api/README.md),
   initialization and INA230 signed/scaled measurements.
 - Fixed precision ADC worker lifetime and shutdown. Precision DAC validation
   rejects invalid/non-finite values while preserving calibration behavior.
+- Validate AD7124 identity before starting precision ADC acquisition.
 
 See [board definitions](boards),
 [removed boards](https://github.com/Koheron/koheron-sdk/commit/9cde8778),
 [shared driver fixes (#820)](https://github.com/Koheron/koheron-sdk/pull/820) and
 [ALPHA250-4 DDR settings (#869)](https://github.com/Koheron/koheron-sdk/pull/869).
+
+## Instrument highlights
+
+- Added the STEMlab 125-14 BIST reference instrument for board diagnostics and
+  controlled RPC performance measurements. [BIST guide](examples/red-pitaya/bist/README.md)
+- The ALPHA15 signal analyzer uses the shared FFT workspace for its three-band
+  spectrum, reference captures and CSV/PNG exports. [ALPHA15 guide](examples/alpha15/signal-analyzer/README.md)
+- Fixed ALPHA250 BRAM capture completion, DMA waveform uploads and the FPGA
+  register handoff between the FFT ADC and DAC clocks.
+- Added a shared DPLL datapath and board configuration policies. Optional faster
+  arithmetic clocks use a sampled frontend and update controller state on valid
+  samples. [ALPHA250 DPLL guide](examples/alpha250/dpll/README.md)
+- FFT snapshots can be exported in ADC full-scale units when calibration is
+  unavailable. PNA can use the DMA backend selected by the board.
 
 ## Tests and validation
 
@@ -473,16 +515,17 @@ See [board definitions](boards),
   memory and CMA ownership, image creation, board management and shared browser
   components. Some have separate runners or environment requirements; they
   are not all part of `make check`.
-- GitHub Actions currently validates example configurations. It does not run
-  Vivado, all host regressions or hardware tests. The move from CircleCI itself
-  also reached V0.
+- GitHub Actions runs `make check` and the standalone C++ client ownership and
+  protocol suite. The workflow covers host checks. The move from CircleCI also
+  reached V0.
 - Separated local checks from `make test`, which runs a selected project's
   script against a board. Host test success, a successful build, routed timing
   and hardware operation are separate results.
 
 See [host checks](python/koheron/check.py), [server tests](server/tests),
 [board management tests](os/api/tests), [web tests](web/tests) and
-[the CI workflow](.github/workflows/ci.yml).
+[the CI workflow](.github/workflows/ci.yml). Candidate results are recorded in
+[release validation](VALIDATION.md).
 
 ## Changes already in V0
 
@@ -506,14 +549,14 @@ you also get the following SDK changes. They are already present in the V0
 
 For a custom fork, compare file contents between the pinned revisions as well
 as reading the commit history. The branches contain merges and backports, so
-a commit list alone can overstate their functional differences:
+a commit list alone can overstate their functional differences.
 
 ```sh
 # SDK file changes between the compared snapshots
-git diff d37dd08061d0fc7e63d04b327c1fc530e054186c ab2c618648407386f9da21961cd98bf3a5a6724c -- Makefile make.py build.sh version .github make server python os docker fpga boards web
+git diff d37dd08061d0fc7e63d04b327c1fc530e054186c 199b8abb1388a41018c113a6877f713ab5e0d3d0 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
 
 # V1 history beyond the V0 snapshot, including intermediate changes
-git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..ab2c618648407386f9da21961cd98bf3a5a6724c
+git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..199b8abb1388a41018c113a6877f713ab5e0d3d0
 
 # Changes already made on V0 since its last tagged release
 git log --oneline V0.24..d37dd08061d0fc7e63d04b327c1fc530e054186c

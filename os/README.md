@@ -28,6 +28,7 @@ board support or default instruments change.
 ### Flashing an existing image
 
 ```sh
+make doctor TARGET=flash
 sudo --preserve-env=PATH make CFG=examples/alpha250/fft/config.mk FLASH_DEVICE=/dev/sdX flash
 ```
 

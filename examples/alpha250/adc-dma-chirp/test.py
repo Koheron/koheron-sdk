@@ -1,4 +1,6 @@
 """One acquisition; plot DAC0 -> cable -> ADC0 magnitude and phase."""
+import os
+
 import matplotlib.pyplot as plt
 import numpy as np
 from koheron import connect
@@ -9,7 +11,7 @@ from chirp import Chirp, reference, transfer_response
 
 
 def main():
-    host = "192.168.1.105"
+    host = os.getenv("HOST", "192.168.1.100")
     chirp = Chirp(start_hz=500, stop_hz=110e6, duration=0.250)
     client = connect(host, name="adc-dma-chirp", restart=False)
     Alpha250(client).set_sampling_frequency(1)  # 250 MS/s

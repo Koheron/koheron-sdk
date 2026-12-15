@@ -3,7 +3,7 @@
 Build FPGA instruments, Linux images, C++ servers and web interfaces for Xilinx
 Zynq boards.
 
-**V1 is the default branch and remains under development.** Boards ship with V0.
+**V1 is the default branch.** Boards ship with V0.
 Use a V1 OS image for V1 instruments; it does not run V0 instruments. See
 [migration](MIGRATING.md) or [staying on 0.x](#staying-on-0x).
 
@@ -45,8 +45,8 @@ board support or default instrument changes.
 
 ## Documentation
 
-- [V0 to V1 SDK changelog](RELEASE_NOTES.md): detailed changes and migration impact.
-- [Release validation](VALIDATION.md): checked revisions, results and remaining release criteria.
+- [V1.0 release notes and migration impact](RELEASE_NOTES.md)
+- [Candidate validation and hardware coverage](VALIDATION.md)
 - [Development guide](docs/development.md): commands, configuration and tests.
 - [FPGA builds](fpga/README.md): bitstream and timing commands.
 - [OS images](os/README.md): image builds and installation.

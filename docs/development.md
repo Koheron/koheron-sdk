@@ -97,7 +97,7 @@ microsecond timestamps and other entry fields.
 ## Diagnostics and tests
 
 `doctor` checks local requirements for `all`, `web`, `server`, `fpga`, `image`,
-`os`, `uboot`, `api` or `check`. The default is `all`. Web/server checks skip
+`flash`, `os`, `uboot`, `api` or `check`. The default is `all`. Web/server checks skip
 Xilinx tools. With CFG, it uses the same resolved settings as `info`, including
 overrides such as `MEMORY_YML`.
 

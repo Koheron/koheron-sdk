@@ -1,4 +1,4 @@
-NAME := signal_analyzer
+NAME := vco
 VERSION := 0.1.0
 
 BOARD_PATH := $(SDK_PATH)/boards/alpha15

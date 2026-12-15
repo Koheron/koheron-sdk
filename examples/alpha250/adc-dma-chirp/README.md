@@ -57,12 +57,11 @@ into 64 MiB DAC and ADC buffers. This retains the existing example's assumption
 that the DDR range is exclusively available; it does not claim ownership from
 Linux when that region is configured as a reusable CMA pool.
 
-Edit the host and the `Chirp(start_hz=..., stop_hz=..., duration=...)` line in
-`test.py`, then run:
+Adjust `Chirp(start_hz=..., stop_hz=..., duration=...)` in `test.py` as needed,
+then run the test with your board's address:
 
 ```sh
-.venv/bin/python -m pip install --no-deps -e python
-.venv/bin/python examples/alpha250/adc-dma-chirp/test.py
+make test CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100
 ```
 
 Dependencies are the SDK's Python client, NumPy, SciPy and Matplotlib. The

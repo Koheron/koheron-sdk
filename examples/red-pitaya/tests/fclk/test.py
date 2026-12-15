@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
+import os
 import socket, struct, time
 
-HOST = "192.168.1.84"
+HOST = os.getenv("HOST", "192.168.1.100")
 PORT = 36000
 
 # ---- helpers (unchanged) ----
