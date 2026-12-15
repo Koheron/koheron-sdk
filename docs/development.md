@@ -104,9 +104,9 @@ overrides such as `MEMORY_YML`.
 `make check` validates all examples and runs Python and packaging checks plus OS,
 FPGA, server and web build regressions. With CFG, it validates that configuration;
 regressions use isolated fixtures. It uses existing host dependencies, without
-synthesis or board access. Install missing Python dependencies with
-`make python_requirements`
-and `make koheron_python`.
+synthesis or board access. After a Python upgrade or if packages are missing,
+run `make python_requirements koheron_python`. These explicit targets rerun
+installation even when the previous installation stamps still exist.
 
 `HOST_PYTHON=...` selects another prepared interpreter for inspection,
 diagnostics, host checks and management commands.

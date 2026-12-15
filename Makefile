@@ -370,6 +370,14 @@ validate: $(PYTHON_REQUIREMENTS_STAMP)
 PYTHON_PACKAGE_FILES := $(shell find $(SDK_PATH)/python -type f \
 	\( -name '*.py' -o -name 'setup.py' -o -name 'pyproject.toml' -o -name 'setup.cfg' \) 2>/dev/null)
 
+# Explicit install goals repair environments whose stamps survived a Python upgrade.
+ifneq ($(filter python_requirements,$(MAKECMDGOALS)),)
+.PHONY: $(PYTHON_REQUIREMENTS_STAMP)
+endif
+ifneq ($(filter koheron_python,$(MAKECMDGOALS)),)
+.PHONY: $(KOHERON_PYTHON_STAMP)
+endif
+
 $(PYTHON_REQUIREMENTS_STAMP): $(SDK_PATH)/requirements.txt
 	@mkdir -p $(@D)
 	@[ -x $(VENV)/bin/python$(PYTHON_VERSION) ] || python$(PYTHON_VERSION) -m venv $(VENV)
@@ -392,7 +400,7 @@ DISTRO := $(shell bash ./.setup/get_distro.sh)
 .PHONY: setup
 setup:
 	sudo bash .setup/install_dependencies_$(DISTRO).sh
-	$(MAKE) --no-print-directory $(KOHERON_PYTHON_STAMP)
+	$(MAKE) --no-print-directory python_requirements koheron_python
 	bash docker/install_docker_$(DISTRO).sh
 	sudo usermod -aG docker $(shell whoami)
 	@if ! docker info >/dev/null 2>&1; then \
