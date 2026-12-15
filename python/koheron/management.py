@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timezone
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -119,9 +120,12 @@ class Client:
                 or name.endswith(('.', '_'))):
             raise ValueError('Use a .zip filename with letters, digits, dots, underscores or hyphens; '
                              'the instrument name must not begin or end with a dot or underscore')
-        if archive.stat().st_size > MAX_UPLOAD:
+        # A concurrent build can replace the archive while we validate it.
+        with archive.open('rb') as source:
+            payload = source.read(MAX_UPLOAD + 1)
+        if len(payload) > MAX_UPLOAD:
             raise ValueError('Instrument ZIP exceeds the V1 API upload limit of 20 MiB')
-        with zipfile.ZipFile(archive) as package:
+        with zipfile.ZipFile(BytesIO(payload)) as package:
             members = package.namelist()
             if 'version' not in members:
                 raise ValueError('Instrument ZIP is missing its version file')
@@ -137,7 +141,7 @@ class Client:
         boundary = 'koheron-' + uuid.uuid4().hex
         content = (f'--{boundary}\r\nContent-Disposition: form-data; name="{archive.name}"; '
                    f'filename="{archive.name}"\r\nContent-Type: application/zip\r\n\r\n').encode()
-        content += archive.read_bytes() + f'\r\n--{boundary}--\r\n'.encode()
+        content += payload + f'\r\n--{boundary}--\r\n'.encode()
         if len(content) > MAX_UPLOAD:
             raise ValueError('Instrument ZIP and multipart headers exceed the V1 upload limit of 20 MiB')
         status = self.status()

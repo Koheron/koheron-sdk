@@ -135,6 +135,24 @@ class ManagementCliTest(unittest.TestCase):
             ('POST', '/api/instruments/upload'), ('GET', '/api/instruments/preflight/fft'),
             ('POST', '/api/instruments/activate/fft'), ('GET', '/api/system/status')])
 
+    def test_deploy_uploads_the_archive_it_validated(self):
+        original = self.archive.read_bytes()
+        replacement = self.archive.with_suffix('.new')
+        with zipfile.ZipFile(replacement, 'w') as archive:
+            archive.writestr('version', '0.4.0')
+            archive.writestr('instrument.json', '{"board":"alpha250"}')
+        boundary = management.uuid.uuid4()
+
+        def rebuild():
+            replacement.replace(self.archive)
+            return boundary
+
+        with patch.object(management.uuid, 'uuid4', side_effect=rebuild):
+            code, result = self.execute()
+        self.assertEqual(code, 0, result)
+        self.assertIn(original, self.payload)
+        self.assertNotIn(self.archive.read_bytes(), self.payload)
+
     def test_wrong_board_and_busy_operation_fail_before_upload(self):
         for board, busy, expected in (('alpha250', False, 'board_mismatch'), ('red-pitaya', True, 'busy')):
             with self.subTest(expected=expected):
