@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # flash_all.py — ZIP-only SD flasher
-# Expects exactly one *.img and its matching *.img.sha inside the ZIP.
+# Expects exactly one *.img and its matching *.img.sha256 inside the ZIP.
 # Always unmounts before writing, always powers off after verify.
-# Whitelist ensures only intended card readers are touched.
+# Automatic selection is limited to configured removable card readers.
 
 DEFAULT_ALLOWED_VENDORS = ["TS-RDF5", "TS-RDF5A"]
 DEFAULT_ALLOWED_MODELS  = ["SD_Transcend", "Transcend"]
@@ -16,8 +16,6 @@ BS = 1 * 1024 * 1024
 MIN_EXPECTED_GB = 2
 BLKGETSIZE64 = 0x80081272
 BLKROGET     = 0x125e
-
-color_init(autoreset=True)
 
 
 def parse_env_list(name, default):
@@ -35,14 +33,16 @@ ALLOWED_MODELS = parse_env_list("FLASH_ALLOWED_MODELS", DEFAULT_ALLOWED_MODELS)
 def sh(args):
     return subprocess.run(args, text=True, stdout=subprocess.PIPE, check=True).stdout
 
-def root_disk():
-    src = sh(["findmnt", "-no", "SOURCE", "/"]).strip()
-    if src.startswith("/dev/nvme"):
-        return src.split("p")[0]
-    if src.startswith("/dev/"):
-        while src and src[-1].isdigit():
-            src = src[:-1]
-    return src
+def root_devices():
+    # Follow the full block-device chain, including encrypted and LVM roots.
+    source = sh(["findmnt", "-no", "SOURCE", "/"]).strip().partition("[")[0]
+    if not source.startswith("/dev/"):
+        sys.exit(f"Cannot identify the disks backing root filesystem '{source}'.")
+    names = sh(["lsblk", "--inverse", "--raw", "--noheadings", "-o", "KNAME", source])
+    devices = {f"/dev/{name}" for name in names.splitlines() if name}
+    if not devices:
+        sys.exit(f"No block devices found for root filesystem '{source}'.")
+    return devices
 
 def is_removable(dev):
     name = os.path.basename(dev)
@@ -94,13 +94,13 @@ def get_props(dev):
 # ---------- devices ----------
 def candidate_disks():
     j = json.loads(sh(["lsblk", "-J", "-O"]))
-    r = root_disk()
+    protected = root_devices()
     out = []
     for b in j.get("blockdevices", []):
         if b.get("type") != "disk":
             continue
         dev = f"/dev/{b['name']}"
-        if dev == r:
+        if dev in protected:
             continue
         props, cap, removable = get_props(dev)
         vendor = props.get("ID_VENDOR", "")
@@ -120,16 +120,18 @@ def device_size_str(dev):
 
 
 def manual_disks(device_paths):
-    r = root_disk()
+    protected = root_devices()
     out = []
+    seen = set()
     for raw in device_paths:
-        dev = os.path.realpath(raw)
-        if not dev.startswith("/dev/"):
-            dev = f"/dev/{os.path.basename(dev)}"
-        if not os.path.exists(dev):
+        dev = os.path.realpath(raw if "/" in raw else f"/dev/{raw}")
+        if not dev.startswith("/dev/") or not os.path.exists(dev):
             sys.exit(Fore.RED + f"Device '{raw}' not found." + Style.RESET_ALL)
-        if dev == r:
+        if dev in protected:
             sys.exit(Fore.RED + f"Refusing to flash root disk '{dev}'." + Style.RESET_ALL)
+        if dev in seen:
+            sys.exit(f"Duplicate flash device '{dev}'.")
+        seen.add(dev)
         sys_block = f"/sys/block/{os.path.basename(dev)}"
         if not os.path.isdir(sys_block):
             sys.exit(Fore.RED + f"'{dev}' is not a whole-disk block device." + Style.RESET_ALL)
@@ -140,6 +142,23 @@ def manual_disks(device_paths):
             tqdm.write(Fore.YELLOW + f"Warning: '{dev}' is not reported as removable." + Style.RESET_ALL)
         out.append({"dev": dev, "size": device_size_str(dev)})
     return out
+
+
+def select_disks():
+    single = os.environ.get("FLASH_DEVICE")
+    multiple = os.environ.get("FLASH_DEVICES")
+    if single is None and multiple is None:
+        return candidate_disks()
+    if single is not None and multiple is not None:
+        sys.exit("Specify either FLASH_DEVICE or FLASH_DEVICES.")
+    if single is not None:
+        if not single.strip() or "," in single:
+            sys.exit("FLASH_DEVICE requires one device. Use FLASH_DEVICES for multiple devices.")
+        return manual_disks([single.strip()])
+    devices = re.split(r"[\s,]+", multiple.strip())
+    if not all(devices):
+        sys.exit("FLASH_DEVICES requires a list of devices.")
+    return manual_disks(devices)
 
 # ---------- checksum ----------
 def parse_sha256_text(text, image_name):
@@ -154,25 +173,24 @@ def parse_sha256_text(text, image_name):
     return None
 
 # ---------- image source ----------
-def image_source(zip_path):
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        imgs = [n for n in zf.namelist() if n.lower().endswith(".img") and not n.endswith("/")]
-        if len(imgs) != 1:
-            sys.exit(Fore.RED + f"ZIP must contain exactly one .img (found {len(imgs)})." + Style.RESET_ALL)
-        img_name = imgs[0]
-        sha_name = img_name + ".sha256"
-        if sha_name not in zf.namelist():
-            sys.exit(Fore.RED + f"ZIP must contain matching checksum '{sha_name}'." + Style.RESET_ALL)
-        info = zf.getinfo(img_name)
-        total = info.file_size
-        with zf.open(sha_name, "r") as f:
-            text = f.read().decode("utf-8", "ignore")
-        expected = parse_sha256_text(text, os.path.basename(img_name))
-        if not expected:
-            sys.exit(Fore.RED + f"Invalid SHA in '{sha_name}'" + Style.RESET_ALL)
-    label = f"{os.path.basename(zip_path)}:{img_name}"
+def image_source(zf):
+    imgs = [n for n in zf.namelist() if n.lower().endswith(".img") and not n.endswith("/")]
+    if len(imgs) != 1:
+        sys.exit(Fore.RED + f"ZIP must contain exactly one .img (found {len(imgs)})." + Style.RESET_ALL)
+    img_name = imgs[0]
+    sha_name = img_name + ".sha256"
+    if sha_name not in zf.namelist():
+        sys.exit(Fore.RED + f"ZIP must contain matching checksum '{sha_name}'." + Style.RESET_ALL)
+    info = zf.getinfo(img_name)
+    total = info.file_size
+    with zf.open(sha_name, "r") as f:
+        text = f.read().decode("utf-8", "ignore")
+    expected = parse_sha256_text(text, os.path.basename(img_name))
+    if not expected:
+        sys.exit(Fore.RED + f"Invalid SHA in '{sha_name}'" + Style.RESET_ALL)
+    label = f"{os.path.basename(zf.filename)}:{img_name}"
     def factory():
-        return zipfile.ZipFile(zip_path, "r").open(img_name, "r")
+        return zf.open(img_name, "r")
     return factory, total, label, expected
 
 # ---------- hashing / burn / verify ----------
@@ -191,7 +209,6 @@ def hash_image(make_reader, total, pos):
         return sha256_stream(fin, total, "image sha256", pos)
 
 def preflight_or_die(dev, image_bytes):
-    unmount_all(dev)
     cap = dev_size_bytes(dev)
     if cap == 0: raise RuntimeError("no medium present")
     if cap < image_bytes: raise RuntimeError("too small")
@@ -200,6 +217,7 @@ def preflight_or_die(dev, image_bytes):
 
 def burn(dev, make_reader, total, position):
     preflight_or_die(dev, total)
+    unmount_all(dev)
     fd = open_exclusive_w(dev)
     try:
         with make_reader() as fin, os.fdopen(fd, "wb", buffering=0) as fout, \
@@ -233,20 +251,21 @@ def power_off(dev):
 
 # ---------- main ----------
 def main():
+    color_init(autoreset=True)
     if os.geteuid() != 0:
         sys.exit(Fore.RED + "Run with sudo/root" + Style.RESET_ALL)
     if len(sys.argv) != 2:
         sys.exit("Usage: flash_all.py <zipfile>")
 
-    zipfile_path = sys.argv[1]
-    make_reader,total,label,expected=image_source(zipfile_path)
+    # Keep the verified archive open even if a concurrent build replaces its path.
+    with zipfile.ZipFile(sys.argv[1]) as archive:
+        flash(archive)
 
-    env_devices = os.environ.get("FLASH_DEVICES") or os.environ.get("FLASH_DEVICE")
-    if env_devices:
-        device_list = [item for item in re.split(r"[\s,]+", env_devices.strip()) if item]
-        disks = manual_disks(device_list)
-    else:
-        disks = candidate_disks()
+
+def flash(archive):
+    make_reader, total, label, expected = image_source(archive)
+
+    disks = select_disks()
     if not disks:
         sys.exit(Fore.RED+"No matching SD readers with media found."+Style.RESET_ALL)
 

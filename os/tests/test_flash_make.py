@@ -1,4 +1,6 @@
-"""Flash must consume an existing image without invoking image assembly."""
+"""Exercise flash selection and archive handling without touching devices."""
+import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -6,9 +8,54 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import zipfile
 
 
 SDK = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('flash_all', SDK / 'os/scripts/flash_all.py')
+flash = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(flash)
+
+
+class FlashSelectionTest(unittest.TestCase):
+    def test_explicit_selection_never_falls_back_to_auto(self):
+        for env in ({'FLASH_DEVICE': ''}, {'FLASH_DEVICES': ' '},
+                    {'FLASH_DEVICE': 'sdb', 'FLASH_DEVICES': 'sdc'}):
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True), \
+                    patch.object(flash, 'candidate_disks') as auto, self.assertRaises(SystemExit):
+                flash.select_disks()
+            auto.assert_not_called()
+
+    def test_protects_all_root_backing_devices(self):
+        with patch.object(flash, 'sh', side_effect=['/dev/mapper/root[/@]', 'dm-0\nmmcblk0p2\nmmcblk0\n']), \
+                patch.object(os.path, 'exists', return_value=True), \
+                self.assertRaisesRegex(SystemExit, 'root disk'):
+            flash.manual_disks(['/dev/mmcblk0'])
+
+    def test_invalid_paths_and_duplicate_devices_are_rejected(self):
+        with patch.object(flash, 'root_devices', return_value={'/dev/sda'}), \
+                patch.object(os.path, 'exists', return_value=True), patch.object(os.path, 'isdir', return_value=True), \
+                patch.object(flash, 'get_props', return_value=({}, 10**10, True)), \
+                patch.object(flash, 'device_size_str', return_value='10G'):
+            with self.assertRaises(SystemExit):
+                flash.manual_disks(['/typo/sdb'])
+            with self.assertRaisesRegex(SystemExit, 'Duplicate'):
+                flash.manual_disks(['sdb', '/dev/sdb'])
+
+    def test_image_readers_keep_the_verified_archive_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'release.zip'
+            replacement = path.with_suffix('.new')
+            for target, data in ((path, b'original'), (replacement, b'new')):
+                with zipfile.ZipFile(target, 'w') as archive:
+                    archive.writestr('board.img', data)
+                    archive.writestr('board.img.sha256', hashlib.sha256(data).hexdigest())
+            with zipfile.ZipFile(path) as archive:
+                reader, _, _, expected = flash.image_source(archive)
+                replacement.replace(path)
+                with reader() as stream:
+                    self.assertEqual(hashlib.sha256(stream.read()).hexdigest(), expected)
 
 
 class FlashMakeTest(unittest.TestCase):
@@ -19,8 +66,9 @@ class FlashMakeTest(unittest.TestCase):
         os_path = self.root / 'os'
         (os_path / 'scripts').mkdir(parents=True)
         shutil.copyfile(SDK / 'os/compiler-settings.mk', os_path / 'compiler-settings.mk')
-        (os_path / 'scripts/flash_all.py').write_text('''import pathlib, sys
+        (os_path / 'scripts/flash_all.py').write_text('''import os, pathlib, sys
 root = pathlib.Path(sys.argv[1]).parent
+(root / 'targets').write_text(repr((os.getenv('FLASH_DEVICE'), os.getenv('FLASH_DEVICES'))))
 with (root / 'events').open('a') as stream:
     stream.write('flash ' + pathlib.Path(sys.argv[1]).read_text() + '\\n')
 ''')
@@ -62,7 +110,18 @@ $(RELEASE_ZIP):
             '-o', str(self.root / 'base.tgz'), '-o', str(self.root / 'overlay.tar'),
             '-o', str(self.root / 'manifest-test-review.txt'), *goals],
             cwd=self.root, text=True, capture_output=True, timeout=10,
-            env={**os.environ, 'MAKEFLAGS': '', 'MFLAGS': ''})
+            env={key: value for key, value in os.environ.items()
+                 if key not in ('MAKEFLAGS', 'MFLAGS', 'FLASH_DEVICE', 'FLASH_DEVICES')})
+
+    def test_make_distinguishes_automatic_and_explicit_targets(self):
+        self.release.write_text('existing')
+        for options, targets in (([], (None, None)), (['FLASH_DEVICE='], ('', None)),
+                                 (['FLASH_DEVICE=/dev/sdb'], ('/dev/sdb', None)),
+                                 (['FLASH_DEVICES=sdb,sdc'], (None, 'sdb,sdc'))):
+            with self.subTest(options=options):
+                result = self.make('flash', *options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual((self.root / 'targets').read_text(), repr(targets))
 
     def test_flash_preserves_existing_image_even_when_build_time_changes(self):
         self.release.write_text('existing')
