@@ -36,7 +36,7 @@ $(eval $(call build_settings_stamp,$(FPGA_PROJECT_STAMP),\
 VIVADO_LOG_FILTER := $(FPGA_PATH)/vivado/vivado-log-filter.awk
 VIVADO_FILTER := awk -f $(VIVADO_LOG_FILTER)
 
-VIVADO := source $(VIVADO_PATH)/settings64.sh && vivado -nolog -nojournal -notrace
+VIVADO := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV vivado -nolog -nojournal -notrace
 VIVADO_BATCH := $(VIVADO) -mode batch
 
 # Examples may set ENFORCE_TIMING := 1 in config.mk to fail FPGA builds on

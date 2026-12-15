@@ -18,6 +18,10 @@ node_modules/
 *.log
 vivado_*.str
 vivado_*.zip
+/vivado_featurestore.json
+/xvlog.pb
+/xvhdl.pb
+/xelab.pb
 
 \.vscode/
 .cache/

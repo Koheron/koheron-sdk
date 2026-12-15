@@ -55,8 +55,21 @@ class MakeWorkflowTest(unittest.TestCase):
         values = json.loads(result.stdout)['settings']
         self.assertEqual(values['UBUNTU_ARCH'], 'arm64')
         self.assertEqual(values['GCC_ARCH'], 'aarch64-linux-gnu')
+        self.assertEqual(values['VIVADO_VERSION'], '2026.2')
+        self.assertEqual(values['VIVADO_VERSION'], doctor.DEFAULT_XILINX_VERSION)
+        root = Path(os.getenv('XILINX_ROOT', '/tools/Xilinx'))
+        self.assertEqual(values['VIVADO_PATH'], str(root / '2026.2/Vivado'))
+        self.assertEqual(values['VITIS_PATH'], str(root / '2026.2/Vitis'))
         self.assertFalse(self.cache.exists())
         self.assertIn('CFG is not defined', self.make('info', success=False).stderr)
+
+    def test_user_installation_root_supports_multiple_versions(self):
+        for version in ('2025.1', '2026.1', '2026.2'):
+            result = self.make('info', 'FORMAT=json', f'CFG={CFG}', f'XILINX_ROOT={self.root}',
+                               f'VIVADO_VERSION={version}')
+            values = json.loads(result.stdout)['settings']
+            self.assertEqual(values['VIVADO_PATH'], str(self.root / version / 'Vivado'))
+            self.assertEqual(values['VITIS_PATH'], str(self.root / version / 'Vitis'))
 
     def test_explicit_python_install_repairs_stale_stamps(self):
         requirements = self.root / '.requirements.stamp'

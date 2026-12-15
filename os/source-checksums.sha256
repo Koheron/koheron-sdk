@@ -11,3 +11,6 @@ a287291a804ae18ff14e6d8c1ac6dfae5e79be4f4d1e4bbbf8981e20783931b7  device-tree-xl
 a48b6b05ae9f317c91bf185f78e7a22cbdcf19e8675a947b5552a127b0e05e83  u-boot-xlnx-xilinx-uboot-v2026.1.tar.gz
 eeb46eeb0c63bb6072b6e1463d0922cedd95741875150f80735dbb0d69964cab  device-tree-xlnx-xilinx_v2026.1.tar.gz
 ad848ca408e3ce90b9647255809feb45e431b54bf62351b8a9bdabc6054860ea  arm-trust-xlnx-arm-trust-v2026.1.tar.gz
+f6c79bb43d8e058834b6899f5756d57729e044f4ed4bc106a0f0f101100556b9  linux-xlnx-xilinx-linux-85261a88dc955839e3dabe5339b3a8d86ec545db.tar.gz
+1382732e6fe7954f26138ba9c8b7f54d5f7d756bf6ab9e8688251728ebc3a880  arm-trust-xlnx-arm-trust-v2026.2.tar.gz
+4e712809dfe09b86689b6c672167a0d2aad877d124aceb8e4a9407b5e2e4b844  u-boot-xlnx-xilinx-uboot-v2026.2.tar.gz

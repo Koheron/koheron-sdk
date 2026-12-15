@@ -1,7 +1,7 @@
 """Reproduce LO harmonics with AMD's locally installed bit-accurate model.
 
 No vendor files are redistributed. Run with the SDK Python environment;
-PNA_VIVADO_PATH can override /tools/Xilinx/2025.1/Vivado.
+PNA_VIVADO_PATH can override /tools/Xilinx/2026.2/Vivado.
 """
 import json
 import os
@@ -13,7 +13,9 @@ import numpy as np
 root=Path(__file__).resolve().parents[4]
 out=root/'tmp/tests/alpha250-4-phase-noise-analyzer/cordic'
 vendor=out/'vendor';vendor.mkdir(parents=True,exist_ok=True)
-vivado=Path(os.environ.get('PNA_VIVADO_PATH','/tools/Xilinx/2025.1/Vivado'))
+version = os.getenv("VIVADO_VERSION", "2026.2")
+default_vivado = Path(os.getenv("XILINX_ROOT", "/tools/Xilinx")) / version / "Vivado"
+vivado = Path(os.getenv("PNA_VIVADO_PATH") or os.getenv("VIVADO_PATH") or default_vivado)
 archive=vivado/'data/ip/xilinx/cordic_v6_0/cmodel/cordic_v6_0_bitacc_cmodel_lin64.zip'
 with zipfile.ZipFile(archive) as z:z.extractall(vendor)
 exe=out/'cordic_probe'

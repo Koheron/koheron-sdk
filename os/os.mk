@@ -6,11 +6,14 @@ LINUX_SELECTION_STAMP := $(TMP_OS_PATH)/.linux-selection
 include $(dir $(lastword $(MAKEFILE_LIST)))compiler-settings.mk
 include $(dir $(lastword $(MAKEFILE_LIST)))../make/dependencies.mk
 # U-Boot can be upgraded independently of the FSBL and FPGA toolchain.
-UBOOT_VERSION ?= 2026.1
+UBOOT_VERSION ?= 2026.2
 UBOOT_TAG := xilinx-uboot-v$(UBOOT_VERSION)
-DTREE_TAG ?= xilinx_v$(VIVADO_VERSION)
+# The HSI device-tree generator ends at 2026.1, including its kernel_version enum.
+DTREE_VERSION := $(if $(filter 2026.2,$(VIVADO_VERSION)),2026.1,$(VIVADO_VERSION))
+DTREE_TAG ?= xilinx_v$(DTREE_VERSION)
 
-UBOOT_URL := https://github.com/Xilinx/u-boot-xlnx/archive/refs/tags/xilinx-v$(UBOOT_VERSION).tar.gz
+UBOOT_REF := $(if $(filter 2026.2,$(UBOOT_VERSION)),xilinx_v,xilinx-v)$(UBOOT_VERSION)
+UBOOT_URL := https://github.com/Xilinx/u-boot-xlnx/archive/refs/tags/$(UBOOT_REF).tar.gz
 DTREE_URL := https://github.com/Xilinx/device-tree-xlnx/archive/refs/tags/$(DTREE_TAG).tar.gz
 
 UBOOT_PATH ?= $(TMP_OS_BOARD_PATH)/u-boot-xlnx-$(UBOOT_TAG)
@@ -230,7 +233,7 @@ devicetree: $(TMP_OS_PATH)/devicetree/system-top.dts
 
 $(TMP_OS_PATH)/devicetree/system-top.dts: $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked
 	mkdir -p $(@D)
-	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(VIVADO_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/devicetree $< $(BOOT_MEDIUM)
+	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(DTREE_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/devicetree $< $(BOOT_MEDIUM)
 	$(call ok,$@)
 
 $(TMP_OS_PATH)/devicetree.dtb: $(DTC_BIN) $(TMP_OS_PATH)/devicetree/system-top.dts $(LINUX_SELECTION_STAMP)
@@ -250,7 +253,7 @@ clean_devicetree:
 
 $(TMP_OS_PATH)/pl-overlay/pl.dtsi: $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked | $(TMP_OS_PATH)/pl-overlay/
 	mkdir -p $(@D)
-	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(VIVADO_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/pl-overlay $< $(BOOT_MEDIUM)
+	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(DTREE_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/pl-overlay $< $(BOOT_MEDIUM)
 	$(call ok,$@)
 
 $(TMP_OS_PATH)/pl-overlay/memory.dtsi: $(MEMORY_YML) $(FPGA_PATH)/memory.dtsi $(MAKE_PY_SOURCES) | $(TMP_OS_PATH)/pl-overlay/ $(PYTHON_REQUIREMENTS_STAMP)

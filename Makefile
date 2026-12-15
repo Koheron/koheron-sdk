@@ -39,22 +39,24 @@ LOG_LIMIT ?= 100
 
 PYTHON_VERSION := 3
 KOHERON_VERSION := 1.0
-VIVADO_VERSION := 2025.1
-VIVADO_PATH := /tools/Xilinx/$(VIVADO_VERSION)/Vivado
-VITIS_PATH := /tools/Xilinx/$(VIVADO_VERSION)/Vitis
+VIVADO_VERSION := 2026.2
+XILINX_ROOT ?= /tools/Xilinx
+VIVADO_PATH := $(XILINX_ROOT)/$(VIVADO_VERSION)/Vivado
+VITIS_PATH := $(XILINX_ROOT)/$(VIVADO_VERSION)/Vitis
 VENV := .venv
 PIP ?= $(VENV)/bin/pip
 PYTHON_REQUIREMENTS_STAMP := $(VENV)/.requirements.stamp
 KOHERON_PYTHON_STAMP := $(VENV)/.koheron-python.stamp
+# Keep the SDK error trap out of vendor launchers that probe optional paths.
 VIVADO_MAJOR_VER = $(shell echo $(VIVADO_VERSION) | cut -d. -f1)
 ifeq ($(shell test $(VIVADO_MAJOR_VER) -ge 2024 && echo "true"),true)
     # Vitis 2024+ - Use xsdb (XSCT deprecated)
-    HSI := source $(VIVADO_PATH)/settings64.sh && xsdb
+    HSI := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV xsdb
 else
     # Legacy versions (2023.2 and earlier) - Use classic xsct
-    HSI := source $(VIVADO_PATH)/settings64.sh && xsct
+    HSI := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV xsct
 endif
-BOOTGEN := source $(VIVADO_PATH)/settings64.sh && bootgen
+BOOTGEN := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV bootgen
 GCC_VERSION := 15
 DOCKER_UBUNTU_VERSION ?= 26.04
 DOCKER_IMAGE ?= cross-armhf:$(DOCKER_UBUNTU_VERSION)

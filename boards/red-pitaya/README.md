@@ -103,9 +103,9 @@ For either PRO model, select its `stemlab-*.mk` in the same LED instrument
 directory. Generated artifacts are separated by selector under
 `tmp/examples/red-pitaya/<instrument>/<selector>/`. `make list`, `make check`
 and CI discover named selectors as well as the other boards' `config.mk` files.
-For Vivado/Vitis
-2026.1, set `VIVADO_VERSION=2026.1` on make commands or use
-`MAKEFLAGS='VIVADO_VERSION=2026.1' ./build.sh ...`.
+The default is Vivado/Vitis 2026.2. To reproduce the 2026.1 builds below, set
+`VIVADO_VERSION=2026.1` on make commands or use
+`MAKEFLAGS=VIVADO_VERSION=2026.1 ./build.sh red-pitaya`.
 
 ## Memory and boot
 

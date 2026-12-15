@@ -67,7 +67,7 @@ mkdir -p "$root_dir/etc" "$root_dir/usr/bin"
 install -D -m0644 /etc/resolv.conf "$root_dir/etc/resolv.conf"
 install -D -m0755 "$qemu_path" "$root_dir/usr/bin/$(basename "$qemu_path")"
 
-# 2) mount pseudo-fs and run chroot via qemu (no binfmt needed)
+# 2) mount pseudo-fs and run chroot via qemu (nested processes need binfmt registration)
 mount -t proc proc "$root_dir/proc"
 mount --rbind /sys "$root_dir/sys"
 mount --make-rslave "$root_dir/sys"

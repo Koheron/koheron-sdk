@@ -1,9 +1,12 @@
 # Runtime kernel release is independent of the FPGA/boot toolchain.
 include $(dir $(lastword $(MAKEFILE_LIST)))compiler-settings.mk
 include $(dir $(lastword $(MAKEFILE_LIST)))../make/dependencies.mk
-LINUX_VERSION ?= 2026.1
-LINUX_TAG := xilinx-linux-v$(LINUX_VERSION)
-LINUX_URL := https://github.com/Xilinx/linux-xlnx/archive/refs/tags/xilinx-v$(LINUX_VERSION).tar.gz
+# Linux 6.18.40 from xlnx_rebase_v6.18_LTS_2026.2.
+LINUX_VERSION ?= 85261a88dc955839e3dabe5339b3a8d86ec545db
+# Keep numeric overrides for both previously pinned Xilinx releases.
+LINUX_REF := $(if $(filter 2025.1 2026.1,$(LINUX_VERSION)),xilinx-v)$(LINUX_VERSION)
+LINUX_TAG := xilinx-linux-$(patsubst xilinx-v%,v%,$(LINUX_REF))
+LINUX_URL := https://github.com/Xilinx/linux-xlnx/archive/$(LINUX_REF).tar.gz
 LINUX_PATH := $(TMP)/linux-xlnx-$(ARCH)-$(LINUX_TAG)
 LINUX_TAR := $(TMP)/linux-xlnx-$(LINUX_TAG).tar.gz
 SOURCE_CHECKSUMS := $(OS_PATH)/source-checksums.sha256

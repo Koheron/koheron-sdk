@@ -2,7 +2,7 @@
 
 The default `cross-armhf:26.04` Docker builder supplies Ubuntu 26.04 and GCC 15
 compilers for native, ARM hard-float and AArch64 builds. `make setup` builds it;
-the reference host remains Ubuntu 24.04 with Vivado/Vitis 2025.1.
+the reference host is Ubuntu 26.04 with Vivado/Vitis 2026.2.
 
 To rebuild only the Docker builder:
 

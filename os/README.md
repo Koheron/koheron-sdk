@@ -2,6 +2,12 @@
 
 ## Building and flashing
 
+On Ubuntu 26.04, `make setup` installs `qemu-user-binfmt`. Docker uses the
+host's ARM executable handlers when a command in the target filesystem
+starts another program. If a build reports an `Exec format error` for
+`/usr/bin/chmod`, check that `qemu-arm` and `qemu-aarch64` are enabled under
+`/proc/sys/fs/binfmt_misc/`.
+
 Build a board image from the SDK root:
 
 ```sh
@@ -39,10 +45,21 @@ Omitting both selects all matching removable readers automatically.
 
 ## Settings
 
-The default image uses Ubuntu Base 26.04.1, Xilinx Linux/U-Boot 2026.1, and
-Vivado/Vitis 2025.1. Select other releases with `LINUX_VERSION`,
-`UBOOT_VERSION`, or `VIVADO_VERSION`. Set `PASSWORD` and `TIMEZONE` in the
-environment to override the image defaults.
+The default image uses Ubuntu Base 26.04.1, Xilinx Linux 6.18.40, U-Boot
+2026.2, and Vivado/Vitis 2026.2. The kernel is pinned to commit
+`85261a88dc955839e3dabe5339b3a8d86ec545db` from
+`xlnx_rebase_v6.18_LTS_2026.2`, with a verified source archive.
+`LINUX_VERSION` accepts a Git commit or tag with a matching entry in
+`os/source-checksums.sha256`. The numeric overrides `2025.1` and `2026.1` select
+the original release tags. For example, `LINUX_VERSION=2026.1` selects
+`xilinx-v2026.1` (Linux 6.18.0). Omit the override for Linux 6.18.40.
+Select other boot/tool releases with `UBOOT_VERSION` or `VIVADO_VERSION`.
+Set `PASSWORD` and `TIMEZONE` in the environment to override the image defaults.
+
+For 2026.2 the SDK selects the 2026.1 HSI device-tree generator and its
+2026.1 kernel setting for both the board tree and FPGA overlay. This is the
+last tagged release of `device-tree-xlnx`. ZynqMP uses 2026.2 Trusted Firmware-A.
+See [validation](../VALIDATION.md) for the remaining boot and timing checks.
 
 FTDI USB serial ports use a 1 ms receive latency timer by default, applied at
 boot and on connection by `/etc/udev/rules.d/99-koheron-ftdi.rules` when the
