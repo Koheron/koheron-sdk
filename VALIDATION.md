@@ -67,9 +67,10 @@ contains FFT, and the full `./build.sh alpha250-4` preset also bundles `adc-bram
 ## Release preparation checks
 
 On 15 December 2026, the working tree based on `199b8abb` included fixes to
-hardware test selection, instrument names and host dependencies. `make check`
-passed all 52 configurations and 164 host tests. The SDK workflow suite
-also passed after adding the cluster connection-order check. The ALPHA15
+hardware test selection, instrument names, host dependencies, deployment
+and SD card flashing. `make check` passed all 52 configurations and 170 host
+tests. The flash tests used simulated devices. Two concurrent reads of the
+ALPHA250 image matched its embedded SHA-256 checksum. The ALPHA15
 VCO and Red Pitaya ADC DAC examples passed `make server web`. The eight C++
 client tests passed. Mocked connections verified host selection for the
 ALPHA250 chirp, Red Pitaya FCLK and cluster scripts, and instrument names
