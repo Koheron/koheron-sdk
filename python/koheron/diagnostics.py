@@ -3,7 +3,7 @@ import json
 import os
 
 GENERATOR_MODULES = ('yaml', 'jinja2', 'CppHeaderParser')
-HOST_TEST_MODULES = GENERATOR_MODULES + ('numpy', 'requests', 'click', 'websocket')
+HOST_TEST_MODULES = GENERATOR_MODULES + ('numpy', 'requests', 'click', 'websocket', 'tqdm', 'colorama')
 
 
 class Reporter:

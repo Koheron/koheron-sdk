@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -56,6 +57,31 @@ class MakeWorkflowTest(unittest.TestCase):
         self.assertFalse(self.cache.exists())
         self.assertIn('CFG is not defined', self.make('info', success=False).stderr)
 
+    def test_hardware_scripts_select_configured_instrument_and_host(self):
+        for cfg in ('alpha15/vco/config.mk', 'red-pitaya/adc-dac/stemlab-125-14.mk'):
+            with self.subTest(cfg=cfg):
+                result = self.make('info', f'CFG=examples/{cfg}', 'FORMAT=json')
+                settings = json.loads(result.stdout)['settings']
+                with patch.dict(os.environ, HOST='board.invalid'), \
+                        patch('koheron.connect', side_effect=ConnectionRefusedError) as connect:
+                    with self.assertRaises(ConnectionRefusedError):
+                        runpy.run_path(settings['INSTRUMENT_TEST'], run_name='__main__')
+                    args, kwargs = connect.call_args
+                    self.assertEqual(args[0], 'board.invalid')
+                    self.assertEqual(args[1] if len(args) > 1 else kwargs['name'], settings['NAME'])
+
+    def test_cluster_validates_all_hosts_before_connecting(self):
+        script = SDK / 'examples/red-pitaya/cluster/test.py'
+        with patch('koheron.connect') as connect:
+            for hosts in ('', 'one', 'one,two,,four', 'one,two,three,one', 'one,two,three,four,five'):
+                with patch.dict(os.environ, HOST=hosts), self.assertRaises(SystemExit):
+                    runpy.run_path(str(script), run_name='__main__')
+            connect.assert_not_called()
+            connect.side_effect = [None, None, None, ConnectionRefusedError]
+            with patch.dict(os.environ, HOST='one, two,three,four'), self.assertRaises(ConnectionRefusedError):
+                runpy.run_path(str(script), run_name='__main__')
+            self.assertEqual([call.args[0] for call in connect.call_args_list], ['one', 'two', 'three', 'four'])
+
     def test_doctor_uses_resolved_memory_selection(self):
         memory = self.root / 'selected.yml'
         memory.write_text('memory: []\n')
@@ -96,6 +122,16 @@ class DoctorTest(unittest.TestCase):
         with patch.object(doctor, 'check_xilinx') as xilinx, patch.object(doctor, 'check_docker'):
             self.run_doctor('image')
             self.assertTrue(xilinx.call_args.kwargs['boot'])
+
+    def test_missing_packaging_and_flash_tools(self):
+        with patch.object(doctor, 'check_xilinx'), patch.object(doctor, 'check_docker'), \
+                patch.object(doctor, 'check_python'), patch.object(doctor, 'command_output', return_value=(0, '')):
+            for target, missing in (('image', 'zip'), ('flash', 'udisksctl'), ('flash', 'eject')):
+                with self.subTest(target=target, missing=missing), \
+                        patch.object(doctor.shutil, 'which', side_effect=lambda tool: None if tool == missing else tool):
+                    code, report = self.run_doctor(target)
+                    self.assertNotEqual(code, 0)
+                    self.assertTrue(any(missing in item['message'] for item in report['checks']))
 
     def test_standalone_doctor_resolves_arm64_configuration(self):
         stream = io.StringIO()

@@ -210,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--python', default=sys.executable)
     parser.add_argument('--docker-image')
     parser.add_argument('--web-image')
-    parser.add_argument('--target', choices=('all', 'web', 'server', 'fpga', 'image', 'os', 'uboot', 'api', 'check'), default='all')
+    parser.add_argument('--target', choices=('all', 'web', 'server', 'fpga', 'image', 'flash', 'os', 'uboot', 'api', 'check'), default='all')
     parser.add_argument('--format', choices=('text', 'json'), default='text')
     parser.add_argument('--settings-stdin', action='store_true')
     parser.add_argument("--no-color", action="store_true", help="Disable colored status labels")
@@ -235,6 +235,22 @@ def main(argv: list[str] | None = None) -> int:
         reporter.err(f'Cannot resolve configuration: {error}')
         return reporter.finish(target=args.target)
     check_host_os(reporter)
+    if args.target in ('all', 'image'):
+        if shutil.which('zip'):
+            reporter.ok('Instrument packaging tool available: zip')
+        else:
+            reporter.err('Missing instrument packaging tool: zip', 'Install zip or run make setup.')
+    if args.target == 'flash':
+        for tool in ('findmnt', 'lsblk', 'udevadm', 'udisksctl', 'umount', 'eject'):
+            if shutil.which(tool):
+                reporter.ok(f'Flash tool available: {tool}')
+            else:
+                reporter.err(f'Missing flash tool: {tool}', 'Install util-linux, udev, udisks2, mount and eject.')
+        code, _ = command_output([args.python, '-c', 'import tqdm, colorama'])
+        if code:
+            reporter.err('Flash Python dependencies are unavailable', 'Run make python_requirements.')
+        else:
+            reporter.ok('Flash Python dependencies available')
     if args.target in ('all', 'server', 'fpga', 'image', 'os', 'check'):
         check_python(reporter, sdk_path, python=args.python, modules=args.target != 'check')
     if args.target in ('all', 'fpga', 'image', 'os'):

@@ -465,14 +465,16 @@ image: $(RELEASE_ZIP)
 # Flash image on SD card
 FLASH_ALLOWED_VENDORS ?= TS-RDF5 TS-RDF5A
 FLASH_ALLOWED_MODELS  ?= SD_Transcend Transcend
-FLASH_DEVICES         ?=
-FLASH_DEVICE          ?=
+ifneq ($(origin FLASH_DEVICE),undefined)
+export FLASH_DEVICE
+endif
+ifneq ($(origin FLASH_DEVICES),undefined)
+export FLASH_DEVICES
+endif
 
 .PHONY: flash
 flash: $(PYTHON_REQUIREMENTS_STAMP) $(if $(filter image,$(MAKECMDGOALS)),$(RELEASE_ZIP))
 	@test -s "$(RELEASE_ZIP)" || { echo "No release image: $(RELEASE_ZIP). Run make CFG=$(CFG) image first." >&2; exit 1; }
 	FLASH_ALLOWED_VENDORS="$(FLASH_ALLOWED_VENDORS)" \
 	FLASH_ALLOWED_MODELS="$(FLASH_ALLOWED_MODELS)" \
-	FLASH_DEVICES="$(FLASH_DEVICES)" \
-	FLASH_DEVICE="$(FLASH_DEVICE)" \
 	$(VENV)/bin/python3 $(OS_PATH)/scripts/flash_all.py $(RELEASE_ZIP)

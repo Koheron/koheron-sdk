@@ -28,11 +28,14 @@ board support or default instruments change.
 ### Flashing an existing image
 
 ```sh
+make doctor TARGET=flash
 sudo --preserve-env=PATH make CFG=examples/alpha250/fft/config.mk FLASH_DEVICE=/dev/sdX flash
 ```
 
 Replace `/dev/sdX` with the SD card's whole-disk device. Flashing erases the
-card. `flash` writes the existing release ZIP.
+card. `flash` writes the existing release ZIP. Use `FLASH_DEVICES=/dev/sdb,/dev/sdc`
+for multiple cards. Set only one of `FLASH_DEVICE` and `FLASH_DEVICES`.
+Omitting both selects all matching removable readers automatically.
 
 ## Settings
 

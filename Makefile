@@ -104,7 +104,7 @@ help:
 	@echo ' - flash        : Flash the existing release ZIP (run image first)'
 	@echo ' - block_design : Build the Vivado block design interactively'
 	@echo ' - open_project : Open the Vivado .xpr project'
-	@echo ' - doctor       : Check requirements for TARGET=all|web|server|fpga|image|os|uboot|api'
+	@echo ' - doctor       : Check requirements for TARGET=all|web|server|fpga|image|flash|os|uboot|api'
 	@echo '                  Or TARGET=check; FORMAT=json supported'
 	@echo ' - validate     : Validate selected CFG and memory.yml'
 	@echo ' - copy         : Copy selected CFG instrument to DEST and set its NAME'
@@ -258,7 +258,7 @@ run: $(INSTRUMENT_ZIP) $(KOHERON_PYTHON_STAMP)
 .PHONY: test
 test: $(KOHERON_PYTHON_STAMP)
 	@test -n "$(INSTRUMENT_TEST)" || { echo 'No hardware test script found; use make check for local checks.' >&2; exit 1; }
-	HOST=$(HOST) $(VENV)/bin/python3 $(call build_shell_quote,$(INSTRUMENT_TEST))
+	HOST=$(call build_shell_quote,$(HOST)) $(VENV)/bin/python3 $(call build_shell_quote,$(INSTRUMENT_TEST))
 
 INSTRUMENT_TEST ?= $(firstword $(wildcard $(PROJECT_PATH)/test.py $(PROJECT_PATH)/python/test.py))
 
