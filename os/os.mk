@@ -136,7 +136,10 @@ pmufw: $(TMP_OS_PATH)/pmu/executable.elf
 PMU_STDIO ?=
 PMU_CFLAGS ?=
 PMU_SETTINGS_STAMP := $(TMP_OS_PATH)/.pmu-settings
-$(eval $(call build_settings_stamp,$(PMU_SETTINGS_STAMP),$$(call build_shell_quote,STDIO=$$(PMU_STDIO)) $$(call build_shell_quote,CFLAGS=$$(PMU_CFLAGS))))
+$(eval $(call build_settings_stamp,$(PMU_SETTINGS_STAMP),\
+    $$(call build_shell_quote,VITIS_PATH=$$(VITIS_PATH)) \
+    $$(call build_shell_quote,STDIO=$$(PMU_STDIO)) \
+    $$(call build_shell_quote,CFLAGS=$$(PMU_CFLAGS))))
 
 $(TMP_OS_PATH)/pmu/Makefile: $(TMP_OS_PATH)/hard/$(NAME).xsa $(FPGA_PATH)/hsi/pmufw.tcl $(PMU_SETTINGS_STAMP)
 	rm -rf -- "$(@D)"
@@ -234,7 +237,14 @@ $(DTREE_PATH)/.unpacked: $(DTREE_TAR) $(SOURCE_CHECKSUMS) $(DOWNLOAD_VERIFIED) |
 .PHONY: devicetree
 devicetree: $(TMP_OS_PATH)/devicetree/system-top.dts
 
-$(TMP_OS_PATH)/devicetree/system-top.dts: $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked
+# Both HSI outputs share the generator selection and boot arguments.
+DTREE_SETTINGS_STAMP := $(TMP_OS_PATH)/.devicetree-settings
+$(eval $(call build_settings_stamp,$(DTREE_SETTINGS_STAMP),\
+    $$(foreach K,DTREE_PATH DTREE_VERSION PROC BOOT_MEDIUM,$$(call build_shell_quote,$$(K)=$$($$(K))))))
+DTREE_INPUTS := $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked \
+    $(FPGA_PATH)/hsi/devicetree.tcl $(DTREE_SETTINGS_STAMP)
+
+$(TMP_OS_PATH)/devicetree/system-top.dts: $(DTREE_INPUTS)
 	mkdir -p $(@D)
 	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(DTREE_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/devicetree $< $(BOOT_MEDIUM)
 	$(call ok,$@)
@@ -254,7 +264,7 @@ clean_devicetree:
 # pl.dtbo
 ###############################################################################
 
-$(TMP_OS_PATH)/pl-overlay/pl.dtsi: $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked | $(TMP_OS_PATH)/pl-overlay/
+$(TMP_OS_PATH)/pl-overlay/pl.dtsi: $(DTREE_INPUTS) | $(TMP_OS_PATH)/pl-overlay/
 	mkdir -p $(@D)
 	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(DTREE_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/pl-overlay $< $(BOOT_MEDIUM)
 	$(call ok,$@)

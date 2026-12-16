@@ -1,5 +1,4 @@
 """Compile the runtime overlay with the real make recipes and resolve fixups."""
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -64,14 +63,6 @@ OS_HOSTCC := {sys.executable} {preprocessor}
             root = Path(directory)
             overlay = root / 'os/pl-overlay'
             overlay.mkdir(parents=True)
-            hard = root / 'os/hard/test.xsa'
-            hard.parent.mkdir(); hard.touch(); os.utime(hard, (1, 1))
-            source = root / 'fpga/test.xsa'
-            source.parent.mkdir(); source.touch(); os.utime(source, (1, 1))
-            unpacked = root / 'os/device-tree-xlnx-xilinx_v2025.1/.unpacked'
-            unpacked.parent.mkdir(); unpacked.touch(); os.utime(unpacked, (1, 1))
-            archive = root / 'device-tree-xlnx-xilinx_v2025.1.tar.gz'
-            archive.touch(); os.utime(archive, (1, 1))
             memory = root / 'memory.yml'; memory.touch()
             (overlay / 'memory.dtsi').write_text('')
             (overlay / 'pl.dtsi').write_text('''\
@@ -105,7 +96,9 @@ FORCE:
 include {SDK}/os/os.mk
 '''
             target = root / 'os/pl.dtbo'
-            result = subprocess.run(['make', '--no-print-directory', '-f', '-', str(target)],
+            # Use the fixture in place of HSI's generated PL source.
+            command = ['make', '--no-print-directory', '-f', '-', '-o', str(overlay / 'pl.dtsi'), str(target)]
+            result = subprocess.run(command,
                                     input=harness, text=True, capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             nodes = subprocess.check_output(['fdtget', '-l', str(target), '/'], text=True)
@@ -125,7 +118,7 @@ include {SDK}/os/os.mk
             self.assertEqual(reference, clock)
             # Re-running must not rewrite an unchanged normalized source.
             stamp = (overlay / 'pl-koheron.dtsi').stat().st_mtime_ns
-            result = subprocess.run(['make', '--no-print-directory', '-f', '-', str(target)],
+            result = subprocess.run(command,
                                     input=harness, text=True, capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual((overlay / 'pl-koheron.dtsi').stat().st_mtime_ns, stamp)
