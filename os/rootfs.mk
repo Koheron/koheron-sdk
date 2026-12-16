@@ -241,7 +241,8 @@ clean-base-rootfs:
 # ROOTFS OVERLAY
 ###############################################################################
 
-# Ensure overlay root directory exists (for order-only prereqs)
+# Concurrent install -D calls can race creating shared overlay directories
+# with uutils. Use mkdir -p before installing files in parallel.
 $(OVERLAY_DIR)/:
 	mkdir -p $@
 
@@ -269,7 +270,8 @@ RELEASE_ZIP := $(TMP_PROJECT_PATH)/$(RELEASE_NAME).zip
 
 $(OVERLAY_DIR)/usr/local/share/koheron/manifest.txt: $(MANIFEST_TXT) | $(OVERLAY_DIR)/
 	# ensure parents exist and copy
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Stage WWW. Retire old pages even when the overlay stamp is already current.
 .PHONY: www_stage_cleanup
@@ -292,7 +294,8 @@ $(OVERLAY_DIR)/usr/local/api/.stamp: $(API_FILES) | $(OVERLAY_DIR)/
 
 # Systemd units
 $(OVERLAY_DIR)/etc/systemd/system/%: $(OS_PATH)/systemd/%
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Re-evaluate platform selection when reusing a staged overlay. Other platforms
 # receive a comment-only drop-in, preserving their systemd watchdog defaults.
@@ -306,27 +309,34 @@ $(OVERLAY_DIR)/etc/systemd/system.conf.d/60-koheron-watchdog.conf: $(OS_PATH)/co
 
 # FTDI receive latency (boot enumeration and hotplug)
 $(OVERLAY_DIR)/etc/udev/rules.d/99-koheron-ftdi.rules: $(OS_PATH)/config/udev/99-koheron-ftdi.rules
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Login banner customization
 $(OVERLAY_DIR)/etc/update-motd.d/10-help-text: $(OS_PATH)/config/update-motd.d/10-help-text
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/update-motd.d/50-motd-news: $(OS_PATH)/config/update-motd.d/50-motd-news
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/update-motd.d/60-unminimize: $(OS_PATH)/config/update-motd.d/60-unminimize
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/update-motd.d/91-koheron-info: $(OS_PATH)/config/update-motd.d/91-koheron-info
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/motd: $(OS_PATH)/config/etc/motd
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # grow-rootfs-once
 $(OVERLAY_DIR)/usr/local/sbin/grow-rootfs-once: $(OS_PATH)/scripts/grow-rootfs-once
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 # --- copy all (or selected) instruments into overlay; create a stamp ---
 COPY_INSTRUMENTS ?=
@@ -349,7 +359,8 @@ $(OVERLAY_DIR)/usr/local/instruments/.stamp: FORCE $(COPY_INSTR_FILES)
 	@rm -f $@.tmp
 
 $(OVERLAY_DIR)/usr/local/instruments/$(NAME).zip: $(TMP_PROJECT_PATH)/$(NAME).zip
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 $(OVERLAY_DIR)/usr/local/instruments/default: FORCE | $(OVERLAY_DIR)/
 	# ensure parent dir exists and write default name
@@ -360,10 +371,12 @@ $(OVERLAY_DIR)/usr/local/instruments/default: FORCE | $(OVERLAY_DIR)/
 
 # nginx
 $(OVERLAY_DIR)/etc/nginx/nginx.conf: $(OS_PATH)/config/nginx.conf
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 $(OVERLAY_DIR)/etc/nginx/sites-available/koheron.conf: $(OS_PATH)/config/nginx-server.conf
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Bundle overlay as a single tar the script can explode into /
 OVERLAY_FILES := \

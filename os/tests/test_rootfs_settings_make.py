@@ -13,6 +13,40 @@ SDK = Path(__file__).resolve().parents[2]
 
 
 class RootfsSettingsMakeTest(unittest.TestCase):
+    def test_parallel_overlay_installs_create_parents_before_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Model install implementations that cannot create shared parents
+            # concurrently. Require each destination directory before copying.
+            installer = root / 'install'
+            installer.write_text("""#!/bin/bash
+set -eu
+dest="${!#}"
+test -d "${dest%/*}"
+exec /usr/bin/install "$@"
+""")
+            installer.chmod(0o755)
+            overlay = root / 'rootfs_overlay'
+            files = {
+                'etc/nginx/nginx.conf': ('config/nginx.conf', 0o644),
+                'etc/nginx/sites-available/koheron.conf': ('config/nginx-server.conf', 0o644),
+                'etc/update-motd.d/10-help-text': ('config/update-motd.d/10-help-text', 0o755),
+                'etc/systemd/system/nginx.service': ('systemd/nginx.service', 0o644),
+            }
+            harness = f"""TMP_OS_PATH := {root}
+OS_PATH := {SDK}/os
+include {SDK}/os/rootfs.mk
+"""
+            result = subprocess.run(
+                ['make', '-j4', '-f', '-', *(str(overlay / name) for name in files)],
+                cwd=root, input=harness, text=True, capture_output=True, timeout=10,
+                env={**os.environ, 'PATH': str(root) + ':' + os.environ['PATH']})
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for name, (source, mode) in files.items():
+                target = overlay / name
+                self.assertEqual(target.read_bytes(), (SDK / 'os' / source).read_bytes())
+                self.assertEqual(stat.S_IMODE(target.stat().st_mode), mode)
+
     def test_sync_password_is_literal_for_environment_and_legacy_alias(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
