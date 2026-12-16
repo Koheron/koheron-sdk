@@ -113,6 +113,33 @@ include {SDK}/os/os.mk
                 self.assertEqual(output.read_text(), flags + '\n')
                 self.assertEqual((root / 'os/generations').read_text().count('generated'), generations)
 
+    def test_atf_release_switch_replaces_shared_firmware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / 'bl31.elf'
+            for version in ('2026.1', '2026.2'):
+                (root / f'arm-trust-xlnx-arm-trust-v{version}.tar.gz').touch()
+                source = root / f'a-trust-xlnx-arm-trust-v{version}'
+                source.mkdir()
+                (source / '.unpacked').touch()
+                (source / 'Makefile').write_text(f'''\
+.PHONY: clean bl31
+clean:
+bl31:
+\t@mkdir -p build/zynqmp/release/bl31
+\t@echo {version} > build/zynqmp/release/bl31/bl31.elf
+\t@echo {version} >> {root}/events
+''')
+            for version in ('2026.1', '2026.2', '2026.1', '2026.1'):
+                result = subprocess.run(
+                    ['make', '--no-print-directory', 'CFG=examples/kria-kr260/test/config.mk',
+                     f'TMP={root}', f'TMP_OS_PATH={root}', f'VIVADO_VERSION={version}',
+                     'DOCKER=', 'DOCKER_IMAGE=', str(output)],
+                    cwd=SDK, text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(output.read_text().strip(), version)
+            self.assertEqual((root / 'events').read_text().splitlines(), ['2026.1', '2026.2', '2026.1'])
+
     def test_atf_compiler_change_discards_cached_objects(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

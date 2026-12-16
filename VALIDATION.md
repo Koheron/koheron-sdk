@@ -24,6 +24,12 @@ source revision. These are development images built before tagging V1.0.
 Vivado 2026.2 also exported the standalone accumulator IP for
 `xc7z020clg400-2`. The archive passed `unzip -t`.
 
+A follow-up run on Ubuntu 24.04 passed 52 configurations and 181 host tests,
+including offline recovery of a virtual environment with a broken Python
+link. The KR260 Docker build switched TF-A from 2026.1 to 2026.2 and back
+to 2026.1. Each shared `bl31.elf` matched the selected release's build output.
+Repeating the final build reused the ELF.
+
 A separate original STEMlab 125-14 LED blinker build generated a fresh XSA,
 device tree, PL overlay, first-stage bootloader and `boot.bin`. It passed
 timing with 12.116 ns setup slack and 0.050 ns hold slack.

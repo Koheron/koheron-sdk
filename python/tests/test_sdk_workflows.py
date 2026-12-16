@@ -83,6 +83,24 @@ class MakeWorkflowTest(unittest.TestCase):
         self.assertEqual(repair.stdout.count('pip install -r '), 1)
         self.assertEqual(repair.stdout.count('pip install ./python'), 1)
 
+    def test_python_requirements_repairs_broken_interpreter_offline(self):
+        venv = self.root / 'venv'
+        python = venv / 'bin/python3'
+        python.parent.mkdir(parents=True)
+        python.symlink_to(self.root / 'removed-python')
+        (self.root / 'make').symlink_to(SDK / 'make')
+        (self.root / 'requirements.txt').touch()
+        stamp = venv / '.requirements.stamp'
+        stamp.touch()
+        previous = stamp.stat().st_mtime_ns
+        options = (f'SDK_PATH={self.root}', f'VENV={venv}')
+        self.assertIn('pip install -r ', self.make('-n', 'koheron_python', *options).stdout)
+        with patch.dict(os.environ, PIP_NO_INDEX='1', PIP_DISABLE_PIP_VERSION_CHECK='1'):
+            self.make('python_requirements', *options)
+        self.assertGreater(stamp.stat().st_mtime_ns, previous)
+        prefix = subprocess.check_output([python, '-c', 'import pip, sys; print(sys.prefix)'], text=True)
+        self.assertEqual(Path(prefix.strip()), venv)
+
     def test_hardware_scripts_select_configured_instrument_and_host(self):
         for cfg in ('alpha15/vco/config.mk', 'red-pitaya/adc-dac/stemlab-125-14.mk'):
             with self.subTest(cfg=cfg):

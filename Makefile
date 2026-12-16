@@ -378,11 +378,18 @@ ifneq ($(filter python_requirements,$(MAKECMDGOALS)),)
 endif
 ifneq ($(filter koheron_python,$(MAKECMDGOALS)),)
 .PHONY: $(KOHERON_PYTHON_STAMP)
+ifeq ($(realpath $(VENV)/bin/python$(PYTHON_VERSION)),)
+.PHONY: $(PYTHON_REQUIREMENTS_STAMP)
+endif
 endif
 
 $(PYTHON_REQUIREMENTS_STAMP): $(SDK_PATH)/requirements.txt
 	@mkdir -p $(@D)
-	@[ -x $(VENV)/bin/python$(PYTHON_VERSION) ] || python$(PYTHON_VERSION) -m venv $(VENV)
+	@interpreter="$(VENV)/bin/python$(PYTHON_VERSION)"; \
+	if [ -L "$$interpreter" ] && [ ! -e "$$interpreter" ]; then \
+		unlink "$$interpreter"; \
+	fi; \
+	[ -x "$$interpreter" ] || python$(PYTHON_VERSION) -m venv "$(VENV)"
 	@$(VENV)/bin/python$(PYTHON_VERSION) -m ensurepip --upgrade >/dev/null
 	@$(VENV)/bin/python$(PYTHON_VERSION) -m pip install --upgrade pip
 	@$(VENV)/bin/python$(PYTHON_VERSION) -m pip install -r $(SDK_PATH)/requirements.txt

@@ -171,10 +171,13 @@ $(ATRUST_PATH)/.unpacked: $(ATRUST_TAR) $(SOURCE_CHECKSUMS) $(DOWNLOAD_VERIFIED)
 ATF_COMPILER_STAMP := $(ATRUST_PATH)/.compiler-settings
 $(eval $(call compiler_settings_stamp,$(ATF_COMPILER_STAMP),$(ATF_CC)))
 ATF_CONSOLE ?= cadence
-ATF_CONSOLE_STAMP := $(ATRUST_PATH)/.console-settings
-$(eval $(call build_settings_stamp,$(ATF_CONSOLE_STAMP),$$(call build_shell_quote,CONSOLE=$$(ATF_CONSOLE))))
-$(ATF_CONSOLE_STAMP): $(ATRUST_PATH)/.unpacked
-$(TMP_OS_PATH)/bl31.elf: $(ATRUST_PATH)/.unpacked $(ATF_COMPILER_STAMP) $(ATF_CONSOLE_STAMP)
+# Track the selection beside the shared ELF, even when both source trees are cached.
+ATF_SELECTION_STAMP := $(TMP_OS_PATH)/.atf-selection
+$(eval $(call build_settings_stamp,$(ATF_SELECTION_STAMP),\
+    $$(call build_shell_quote,TAG=$$(ATRUST_TAG)) \
+    $$(call build_shell_quote,PATH=$$(ATRUST_PATH)) \
+    $$(call build_shell_quote,CONSOLE=$$(ATF_CONSOLE))))
+$(TMP_OS_PATH)/bl31.elf: $(ATRUST_PATH)/.unpacked $(ATF_COMPILER_STAMP) $(ATF_SELECTION_STAMP)
 	# TF-A does not track compiler command changes in its cached objects.
 	$(DOCKER) make PLAT=zynqmp clean -C $(ATRUST_PATH)
 	$(DOCKER) make CROSS_COMPILE=$(GCC_ARCH)- CC=$(ATF_CC) PLAT=zynqmp bl31 ZYNQMP_CONSOLE=$(ATF_CONSOLE) ZYNQMP_ATF_MEM_BASE=0x10000 ZYNQMP_ATF_MEM_SIZE=0x40000 -C $(ATRUST_PATH)
