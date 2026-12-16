@@ -1,3 +1,6 @@
+# Register each DAC word after the width converter. This adds one 240 MHz
+# cycle while preserving the sample order and throughput on both channels.
+set adc_dac_extra_delay 1
 source $board_path/starting_point.tcl
 
 # -----------------------------------------------------------------------------
@@ -191,5 +194,4 @@ validate_bd_design
 # The 240 MHz DAC registers capture data from the ADC clock domain.
 # Correct short paths after routing while keeping both clocks timed.
 set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.IS_ENABLED true [get_runs impl_1]
-set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.ARGS.DIRECTIVE ExploreWithAggressiveHoldFix [get_runs impl_1]
 set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.TCL.POST [file normalize $sdk_path/fpga/lib/post_route_hold_fix.tcl] [get_runs impl_1]
