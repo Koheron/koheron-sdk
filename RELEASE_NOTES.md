@@ -3,7 +3,7 @@
 These release notes compare the V0 branch with the V1.0 candidate.
 
 - V0 `master` at [`d37dd080`](https://github.com/Koheron/koheron-sdk/tree/d37dd08061d0fc7e63d04b327c1fc530e054186c).
-- V1.0 candidate at [`199b8abb`](https://github.com/Koheron/koheron-sdk/tree/199b8abb1388a41018c113a6877f713ab5e0d3d0).
+- V1.0 candidate at [`a7a6a9ed`](https://github.com/Koheron/koheron-sdk/tree/a7a6a9ed336d4274bc49014940b051dacfa24f77).
 
 The notes cover build tools, shared libraries, board support, the Linux runtime
 and selected instruments. The V0 comparison includes changes that reached
@@ -496,6 +496,8 @@ See [board definitions](boards),
 
 - Added the STEMlab 125-14 BIST reference instrument for board diagnostics and
   controlled RPC performance measurements. [BIST guide](examples/red-pitaya/bist/README.md)
+- ALPHA15 BRAM and DMA now enforce routed timing. DMA adds one 240 MHz
+  cycle (about 4.17 ns) of DAC output latency on both channels.
 - The ALPHA15 signal analyzer uses the shared FFT workspace for its three-band
   spectrum, reference captures and CSV/PNG exports. [ALPHA15 guide](examples/alpha15/signal-analyzer/README.md)
 - Fixed ALPHA250 BRAM capture completion, DMA waveform uploads and the FPGA
@@ -521,6 +523,11 @@ See [board definitions](boards),
 - Separated local checks from `make test`, which runs a selected project's
   script against a board. Host test success, a successful build, routed timing
   and hardware operation are separate results.
+
+All 20 bundled designs passed routed timing with Vivado 2026.2. The ALPHA250
+FFT had 0.005 ns of hold slack. Recheck that margin on the tagged build.
+The original STEMlab 125-14 passed physical boot, deployment and analog
+loopback tests. The other eight presets still need hardware checks.
 
 See [host checks](python/koheron/check.py), [server tests](server/tests),
 [board management tests](os/api/tests), [web tests](web/tests) and
@@ -553,10 +560,10 @@ a commit list alone can overstate their functional differences.
 
 ```sh
 # SDK file changes between the compared snapshots
-git diff d37dd08061d0fc7e63d04b327c1fc530e054186c 199b8abb1388a41018c113a6877f713ab5e0d3d0 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
+git diff d37dd08061d0fc7e63d04b327c1fc530e054186c a7a6a9ed336d4274bc49014940b051dacfa24f77 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
 
 # V1 history beyond the V0 snapshot, including intermediate changes
-git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..199b8abb1388a41018c113a6877f713ab5e0d3d0
+git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..a7a6a9ed336d4274bc49014940b051dacfa24f77
 
 # Changes already made on V0 since its last tagged release
 git log --oneline V0.24..d37dd08061d0fc7e63d04b327c1fc530e054186c
