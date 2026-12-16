@@ -1,9 +1,11 @@
 NAME := adc-dac-dma
 VERSION := 0.1.0
+ENFORCE_TIMING := 1
 
 BOARD_PATH := $(SDK_PATH)/boards/alpha15
 
 FPGA_LIB_TCL = $(FPGA_TCL_BASE)
+FPGA_IMPL_TCL = $(FPGA_TCL_HOLD_FIX)
 
 MEMORY_YML = $(PROJECT_PATH)/memory.yml
 

@@ -86,3 +86,9 @@ connect_pins [sts_pin digital_inputs_b35_p] [get_concat_pin [list exp_io_b35_0_p
 for {set i 0} {$i < 8} {incr i} {
     connect_pins [get_slice_pin [ctl_pin digital_outputs_b35_n] $i $i] exp_io_b35_${i}_n
 }
+
+# The 240 MHz DAC registers capture data from the ADC clock domain.
+# Correct short paths after routing while keeping both clocks timed.
+set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.IS_ENABLED true [get_runs impl_1]
+set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.ARGS.DIRECTIVE ExploreWithAggressiveHoldFix [get_runs impl_1]
+set_property STEPS.POST_ROUTE_PHYS_OPT_DESIGN.TCL.POST [file normalize $sdk_path/fpga/lib/post_route_hold_fix.tcl] [get_runs impl_1]
