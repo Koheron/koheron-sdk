@@ -11,6 +11,7 @@ module axis_packetizer_tb;
     reg [63:0] s_axis_tdata = 0;
     reg [63:0] source_time = 0;
     wire s_axis_tready;
+    wire capture_active;
     wire m_axis_tvalid;
     wire m_axis_tlast;
     wire [63:0] m_axis_tdata;
@@ -35,6 +36,7 @@ module axis_packetizer_tb;
 
     axis_packetizer #(.TDATA_WIDTH(64), .PKT_LENGTH(4)) dut (
         .aclk(aclk), .aresetn(aresetn), .trig(trig), .pkt_count(pkt_count),
+        .capture_active(capture_active),
         .s_axis_tvalid(1'b1), .s_axis_tready(s_axis_tready),
         .s_axis_tdata(s_axis_tdata), .m_axis_tvalid(m_axis_tvalid),
         .m_axis_tready(m_axis_tready), .m_axis_tlast(m_axis_tlast),
@@ -63,16 +65,17 @@ module axis_packetizer_tb;
         repeat (3) @(negedge aclk);
         aresetn = 1;
         repeat (20) @(negedge aclk);
-        if (s_axis_tready !== 1'b1)
+        if (capture_active !== 0 || s_axis_tready !== 1'b1)
             $fatal(1, "idle stream is not being drained");
         trig = 1;
         @(negedge aclk);
         trig = 0;
+        if (capture_active !== 1) $fatal(1, "packer did not start after trigger");
         wait (received == expected_beats);
         @(negedge aclk);
         if (first_sample < 15)
             $fatal(1, "stale first sample: %0d", first_sample);
-        if (m_axis_tvalid !== 1'b0 || s_axis_tready !== 1'b1)
+        if (capture_active !== 0 || m_axis_tvalid !== 1'b0 || s_axis_tready !== 1'b1)
             $fatal(1, "packetizer did not return to idle");
         $display("PASS: first sample %0d, %0d beats, TLAST at each packet boundary", first_sample, received);
         $finish;

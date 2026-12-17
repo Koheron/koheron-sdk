@@ -96,11 +96,9 @@ cell xilinx.com:ip:axis_dwidth_converter:1.1 axis_dwidth_converter_0 {
   aclk adc_dac/adc_clk
   aresetn acq_reset_pulser/local_aresetn
   s_axis_tdata adc_selector/tdata
-  s_axis_tvalid adc_selector/tvalid
 }
 
-# Drain the free-running ADC stream until armed. Each 64-bit beat
-# holds two samples, so 32768 beats fill one 256 KiB descriptor.
+# Two samples per 64-bit beat, 32768 beats per 256 KiB descriptor.
 cell koheron:user:axis_packetizer:1.0 axis_packetizer_0 {
   TDATA_WIDTH 64
   PKT_LENGTH [expr 32 * 1024]
@@ -111,6 +109,9 @@ cell koheron:user:axis_packetizer:1.0 axis_packetizer_0 {
   trig [ctl_pin trig]
   pkt_count [ctl_pin pkt_count]
 }
+
+# Admit only fresh ADC conversions after the trigger (15 MS/s at 240 MHz).
+connect_pins axis_dwidth_converter_0/s_axis_tvalid [get_and_pin adc_selector/tvalid axis_packetizer_0/capture_active]
 
 cell xilinx.com:ip:axis_clock_converter:1.1 axis_clock_converter_0 {
   TDATA_NUM_BYTES 8

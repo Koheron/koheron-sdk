@@ -28,6 +28,31 @@ CXX=g++-15 python3 -m unittest discover -s server/tests -p test_dma_upload.py
 CXX=g++-15 python3 -m unittest discover -s server/tests -p test_driver_locking.py
 ```
 
+## Trigger alignment
+
+As of 0.2.4 the ADC width converter starts packing on the first ADC clock
+after the trigger. Previously the first 64-bit word could contain up to
+three pre-trigger samples. Each `start_dma` resets the converter before
+arming the next capture. The DAC path still has its own pipeline latency.
+
+After building the FPGA, run the shared alignment simulation with the
+generated width converter. It varies the trigger across all four sample
+positions and checks two complete packets.
+
+```sh
+bash examples/alpha250/adc-dac-dma/tests/run-alignment.sh alpha250
+```
+
+For a hardware check, connect DAC0 to ADC0 and DAC1 to ADC1. The script
+plays a low-level pseudorandom waveform on both outputs, checks the delay
+in five windows per capture across 300 starts per input, then plays zeros.
+
+```sh
+HOST=BOARD_IP .venv/bin/python3 examples/alpha250/adc-dac-dma/validate_alignment.py
+```
+
+## Data paths
+
 DMA uses three independent AXI connections, each with registered input and
 output channels:
 

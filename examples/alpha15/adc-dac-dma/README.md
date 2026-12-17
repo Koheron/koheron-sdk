@@ -1,6 +1,6 @@
 # ALPHA15 ADC/DAC DMA
 
-Version 0.2.0 requires the matching FPGA design, server and Python client.
+Version 0.2.1 requires the matching FPGA design, server and Python client.
 Run `make koheron_python` from the SDK root to update the client. Deploy
 the instrument ZIP to a V1 board with the ALPHA15 DMA memory reservation.
 
@@ -9,7 +9,18 @@ the instrument ZIP to a V1 board with the ALPHA15 DMA memory reservation.
 Both DACs play the **same waveform** at 240 MS/s. A full buffer contains
 8,388,608 signed 16-bit samples (about 35 ms). A single ADC capture contains
 4,194,304 samples at 15 MS/s (about 280 ms). Only the first part of the
-capture overlaps playback. The ADC packetizer discards samples while idle.
+capture overlaps playback. The first packed word starts with the first valid ADC
+sample presented after the trigger. Earlier versions could include a
+pre-trigger sample. The driver starts DAC playback separately, so the
+trigger does not set a fixed delay between ADC capture and DAC playback.
+
+After building the FPGA, run the shared simulation with the generated
+ALPHA15 width converter. It checks all 32 clock positions in a two-sample
+word at one valid conversion per 16 clocks.
+
+```sh
+bash examples/alpha250/adc-dac-dma/tests/run-alignment.sh alpha15
+```
 
 Use `select_adc_channel(0)` or `select_adc_channel(1)` for a single input.
 Channel 3 combines the inputs. Call `set_operation(0)` for ADC0 minus ADC1

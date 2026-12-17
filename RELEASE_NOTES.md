@@ -501,6 +501,9 @@ See [board definitions](boards),
 - [ALPHA15 BRAM 0.2.0](examples/alpha15/adc-dac-bram/README.md) waits for
   the last ADC write before reading a capture. The updated Python client
   reports timeouts and packs the two DAC channels independently.
+- [ALPHA250 DMA 0.2.4](examples/alpha250/adc-dac-dma/README.md) and
+  [ALPHA15 DMA 0.2.1](examples/alpha15/adc-dac-dma/README.md) start packing
+  ADC samples after the trigger so the first word contains no earlier samples.
 - [ALPHA15 DMA 0.2.0](examples/alpha15/adc-dac-dma/README.md) fixes channel
   selection, full 16 MiB uploads and stale ADC samples at startup. Update
   the Python package and deploy the complete instrument ZIP together.
