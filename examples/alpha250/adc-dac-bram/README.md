@@ -22,7 +22,7 @@ Version 0.2.2 requires the matching rebuilt bitstream and server; the additional
 status register is not available in older FPGA designs.
 
 ```sh
-bash examples/alpha250/adc-dac-bram/tests/run-fpga.sh
+bash fpga/cores/address_counter_v1_0/tests/run.sh
 .venv/bin/python3 -m unittest discover -s server/tests -p test_bram_capture.py
 make CFG=examples/alpha250/adc-dac-bram/config.mk all N_CPUS=4
 make CFG=examples/alpha250/adc-dac-bram/config.mk HOST=BOARD_IP deploy

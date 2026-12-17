@@ -16,6 +16,9 @@ The Python client uses `get_adc_checked(channel)` when available. On a
 leaves the previous Python array unchanged. The legacy array RPC logs
 the timeout and returns zeros. Manual triggers also wait for completion.
 
+Run `bash fpga/cores/address_counter_v1_0/tests/run.sh` to simulate the shared BRAM
+address counter, including the 15-bit ALPHA15 capture.
+
 ## Hardware loopback
 
 Connect DAC0 to ADC0 and DAC1 to ADC1. The test drives distinct tones on

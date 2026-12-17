@@ -11,7 +11,7 @@ MEMORY_YML = $(PROJECT_PATH)/memory.yml
 XDC += $(SDK_PATH)/boards/alpha250/config/ports.xdc
 
 include $(SDK_PATH)/boards/alpha250/cores/cores.mk
-CORES += $(PROJECT_PATH)/address_counter_v1_0
+CORES += $(SDK_PATH)/fpga/cores/address_counter_v1_0
 
 include $(SDK_PATH)/boards/alpha250/drivers/drivers.mk
 DRIVERS += $(PROJECT_PATH)/adc_dac_bram.hpp
