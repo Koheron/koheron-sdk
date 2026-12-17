@@ -3,7 +3,7 @@
 These release notes compare the V0 branch with the V1.0 candidate.
 
 - V0 `master` at [`d37dd080`](https://github.com/Koheron/koheron-sdk/tree/d37dd08061d0fc7e63d04b327c1fc530e054186c).
-- V1.0 candidate at [`199b8abb`](https://github.com/Koheron/koheron-sdk/tree/199b8abb1388a41018c113a6877f713ab5e0d3d0).
+- V1.0 candidate source at [`f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165).
 
 The notes cover build tools, shared libraries, board support, the Linux runtime
 and selected instruments. The V0 comparison includes changes that reached
@@ -12,6 +12,9 @@ and selected instruments. The V0 comparison includes changes that reached
 Boards still ship with V0. Use a V1 OS image for V1 instruments; a V1 image
 cannot run a V0 instrument. The [migration guide](MIGRATING.md) gives the
 configuration and C++ edits needed for a minimal port.
+
+See [release validation](VALIDATION.md) for the exact images and instruments
+tested on each board and the checks still pending before publication.
 
 ## Contents
 
@@ -221,6 +224,9 @@ and [AXI status pipelining (#868)](https://github.com/Koheron/koheron-sdk/pull/8
 - Added checked waits to the shared simple-mode DMA driver: report transfer
   errors/timeouts and refuse operations that would reset an active
   scatter/gather engine.
+- Updated overlays for server-controlled AXI DMA channels so Linux DMAengine
+  cannot reset them or claim their interrupts. Redeploy the instrument ZIP
+  to install the [overlay changes](https://github.com/Koheron/koheron-sdk/pull/914).
 - Reserved the fixed 128 MiB DMA window at `0x18000000` in the boot device-tree
   configuration for ALPHA250-family and Red Pitaya boards. These buffers use
   `reserved-memory` with `no-map`, keeping them outside normal Linux RAM.
@@ -509,13 +515,35 @@ See [board definitions](boards),
   the Python package and deploy the complete instrument ZIP together.
 - The ALPHA15 signal analyzer uses the shared FFT workspace for its three-band
   spectrum, reference captures and CSV/PNG exports. [ALPHA15 guide](examples/alpha15/signal-analyzer/README.md)
+- ALPHA15 signal analyzer and [decimator](examples/alpha15/decimator/README.md)
+  both preserve signed 19-bit ADC sums and differences. Deploy the analyzer
+  FPGA and server together to keep voltage scaling correct. The standalone
+  decimator retains its FIFO scale and saturates on overflow.
+- ALPHA15 signal analyzer 0.1.2 waits for the current DMA transfer before
+  returning raw samples. On failure, `Dma.get_data` returns a buffer filled
+  with `INT32_MIN`. Check for it before masking sample bits.
+  [Raw capture check](examples/alpha15/signal-analyzer/README.md#raw-dma-capture-check)
+- The ALPHA250 FFT loopback sweep now uses the selected sample rate for
+  both DAC generation and frequency checks.
 - Fixed ALPHA250 BRAM capture completion, DMA waveform uploads and the FPGA
   register handoff between the FFT ADC and DAC clocks.
 - Added a shared DPLL datapath and board configuration policies. Optional faster
   arithmetic clocks use a sampled frontend and update controller state on valid
   samples. [ALPHA250 DPLL guide](examples/alpha250/dpll/README.md)
 - FFT snapshots can be exported in ADC full-scale units when calibration is
-  unavailable. PNA can use the DMA backend selected by the board.
+  unavailable. The phase noise analyzer (PNA) can use the DMA backend
+  selected by the board.
+- The PNA and DPLL monitor now account for the mixer
+  image in carrier power. Earlier ALPHA readings were about 1.63 dB low
+  where the image was negligible. Phase and jitter calculations are unchanged.
+- On ALPHA250 and Red Pitaya, Python noise averages now require distinct
+  valid snapshots and raise errors on stalled or invalid captures. Set
+  `min_carrier_dbm` to reject weak signals. Single-channel PNA pages also
+  offer an optional warning. [Measurement guide](server/drivers/phase-noise/README.md#checking-python-measurements)
+- Successive snapshots can overlap. Sustained acquisition at CIC 20 can
+  overrun the ring buffer on Red Pitaya. Check
+  [sample coverage](server/drivers/phase-noise/README.md#sample-coverage)
+  when continuous recording matters.
 
 ## Tests and validation
 
@@ -564,10 +592,10 @@ a commit list alone can overstate their functional differences.
 
 ```sh
 # SDK file changes between the compared snapshots
-git diff d37dd08061d0fc7e63d04b327c1fc530e054186c 199b8abb1388a41018c113a6877f713ab5e0d3d0 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
+git diff d37dd08061d0fc7e63d04b327c1fc530e054186c f94141b776ab37c7dfeaeb88460c37a003a26165 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
 
 # V1 history beyond the V0 snapshot, including intermediate changes
-git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..199b8abb1388a41018c113a6877f713ab5e0d3d0
+git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..f94141b776ab37c7dfeaeb88460c37a003a26165
 
 # Changes already made on V0 since its last tagged release
 git log --oneline V0.24..d37dd08061d0fc7e63d04b327c1fc530e054186c
