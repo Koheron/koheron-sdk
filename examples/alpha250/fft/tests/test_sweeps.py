@@ -68,6 +68,13 @@ class SweepTest(unittest.TestCase):
         self.fft.set_input_channel.assert_called_with(1)
         self.fft.set_fft_window.assert_called_with(3)
 
+    def test_checks_restore_before_returning(self):
+        original = self.fft.get_control_parameters.return_value
+        self.fft.get_control_parameters.side_effect = [original, (*original[:6], 0, 2)]
+        with self.assertRaisesRegex(RuntimeError, 'not restored'):
+            with sweeps.measurement():
+                pass
+
     def test_does_not_take_over_running_generator(self):
         self.generator.settings.side_effect = lambda ch: dict(output_enabled=ch == 1)
         with self.assertRaisesRegex(RuntimeError, 'Mute both'):

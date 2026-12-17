@@ -31,6 +31,11 @@ def measurement():
                 generator.configure(**saved)
             fft.set_input_channel(channel)
             fft.set_fft_window(window)
+            # Both setters are one-way RPCs. Wait for the server to process
+            # them before another client starts the next measurement.
+            restored = fft.get_control_parameters()
+            if (restored[3], restored[6]) != (channel, window):
+                raise RuntimeError('FFT input or window was not restored')
     finally:
         client.sock.close()
 
