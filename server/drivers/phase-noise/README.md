@@ -82,6 +82,24 @@ Install the SDK Python package when updating clients. The old batch Welch and
 multirate helpers remain numerical regression references; production analyzers
 use the shared streaming estimator.
 
+## Checking Python measurements
+
+On ALPHA250 and Red Pitaya, `phase_noise()` and `frequency_noise()` average
+distinct valid phase snapshots. Successive captures can overlap. The client
+waits for settling or a new sequence, raises `TimeoutError` if progress stalls,
+and raises `RuntimeError` on overrange, DMA errors, sample gaps or invalidation
+during transfer. These helpers require the V1 precision status and phase
+snapshot RPCs.
+
+A valid capture can still contain only input noise. If you know the expected
+input power, set a floor above the measured muted level and below the weakest
+carrier you intend to measure. For example, on a loopback with a +2 dBm tone
+and a muted level below −59 dBm, use
+`analyzer.phase_noise(navg=10, min_carrier_dbm=-30)`. A low or nonfinite
+reading aborts the average with `RuntimeError`. The default skips this check.
+Power is a separate live reading after each snapshot. It cannot certify the
+presence or frequency of a carrier throughout the captured window.
+
 ## Sample coverage
 
 `get_stream_coverage()` returns `(epoch, covered_chunks, span_chunks)` as `QQQ`.
