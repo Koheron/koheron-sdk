@@ -338,29 +338,30 @@ $(OVERLAY_DIR)/usr/local/sbin/grow-rootfs-once: $(OS_PATH)/scripts/grow-rootfs-o
 	@mkdir -p $(@D)
 	install -m0755 $< $@
 
-# --- copy all (or selected) instruments into overlay; create a stamp ---
+# The project supplies the default ZIP. Only additional instruments use the board cache.
 COPY_INSTRUMENTS ?=
-COPY_INSTR_FILES := $(addprefix $(TMP)/$(BOARD)/instruments/,$(addsuffix .zip,$(COPY_INSTRUMENTS)))
+EXTRA_INSTRUMENT_ZIPS := $(addsuffix .zip,$(sort $(filter-out $(NAME),$(COPY_INSTRUMENTS))))
+COPY_INSTR_FILES := $(addprefix $(TMP)/$(BOARD)/instruments/,$(EXTRA_INSTRUMENT_ZIPS))
 
 $(OVERLAY_DIR)/usr/local/instruments/.stamp: FORCE $(COPY_INSTR_FILES)
-	@mkdir -p $(OVERLAY_DIR)/usr/local/instruments
+	@mkdir -p $(@D)
 	@set -e; \
-	  keep='$(NAME).zip $(addsuffix .zip,$(COPY_INSTRUMENTS))'; \
-	  find $(OVERLAY_DIR)/usr/local/instruments -maxdepth 1 -type f -name '*.zip' | while read -r f; do \
+	  keep='$(NAME).zip $(EXTRA_INSTRUMENT_ZIPS)'; \
+	  find $(@D) -maxdepth 1 -type f -name '*.zip' | while read -r f; do \
 	    b=$$(basename "$$f"); \
 	    case " $$keep " in *" $$b "*) ;; *) rm -f "$$f" ;; esac; \
 	  done; \
-	  if [ -n "$(COPY_INSTR_FILES)" ]; then cp -f $(COPY_INSTR_FILES) $(OVERLAY_DIR)/usr/local/instruments/; fi; \
+	  if [ -n "$(COPY_INSTR_FILES)" ]; then cp -f $(COPY_INSTR_FILES) $(@D)/; fi; \
 	  { \
-	    printf '%s\n' $(addsuffix .zip,$(COPY_INSTRUMENTS)) | LC_ALL=C sort; \
-	    for f in $(COPY_INSTR_FILES); do sha256sum "$$f"; done; \
+	    cd "$(@D)"; \
+	    for f in $(EXTRA_INSTRUMENT_ZIPS); do sha256sum -- "$$f"; done; \
 	  } > $@.tmp
 	@cmp -s $@.tmp $@ || mv -f $@.tmp $@
 	@rm -f $@.tmp
 
-$(OVERLAY_DIR)/usr/local/instruments/$(NAME).zip: $(TMP_PROJECT_PATH)/$(NAME).zip
+$(OVERLAY_DIR)/usr/local/instruments/$(NAME).zip: $(TMP_PROJECT_PATH)/$(NAME).zip FORCE
 	@mkdir -p $(@D)
-	install -m0644 $< $@
+	@cmp -s "$<" "$@" || install -m0644 "$<" "$@"
 
 $(OVERLAY_DIR)/usr/local/instruments/default: FORCE | $(OVERLAY_DIR)/
 	# ensure parent dir exists and write default name
