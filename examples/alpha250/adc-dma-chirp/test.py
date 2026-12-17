@@ -3,8 +3,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
-from koheron import connect
-from koheron.alpha250 import Alpha250
+from koheron import Alpha250, connect
 
 from adc_dma import AdcDma
 from chirp import Chirp, reference, transfer_response

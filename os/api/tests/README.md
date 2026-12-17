@@ -170,7 +170,7 @@ when invoking `management_polish_browser.cjs`. Generate that dummy ZIP with
 For the separate production probe, run on the host:
 
 ```sh
-PYTHONPATH=python .venv/bin/python os/api/tests/red_pitaya_readonly_probe.py \
+.venv/bin/python os/api/tests/red_pitaya_readonly_probe.py \
   --host BOARD --output /path/to/fft-probe.json
 ```
 

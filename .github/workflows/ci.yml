@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y tcl
-          python3 -m pip install --disable-pip-version-check -r requirements.txt ./python
+          python3 -m pip install --disable-pip-version-check -r requirements.txt
       - name: Run host checks
         run: make check HOST_PYTHON=python3
       - name: Check C++ client ownership and protocol

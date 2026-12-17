@@ -268,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.target == 'check':
         code, _ = command_output([args.python, '-c', 'import ' + ', '.join(HOST_TEST_MODULES)])
         if code:
-            reporter.err('Host test dependencies are unavailable', 'Run make python_requirements and make koheron_python.')
+            reporter.err('Host test dependencies are unavailable', 'Run make python_requirements.')
         else:
             reporter.ok('Host test dependencies available')
         if shutil.which('tclsh'):

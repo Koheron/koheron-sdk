@@ -1,6 +1,1 @@
-requests>=2.20.0
-click
-
-# For koheron-sdk
-pyyaml
-jinja2
+koheron==1.0.0

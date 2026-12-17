@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from koheron.list_examples import find_configs, list_examples
+from koheron_sdk.list_examples import find_configs, list_examples
 
 
 class ExampleConfigTest(unittest.TestCase):

@@ -1,3 +1,4 @@
+-r python/requirements.txt
 jinja2>=2.11.3
 pytest>=6.2.2
 pyyaml>=5.3.1

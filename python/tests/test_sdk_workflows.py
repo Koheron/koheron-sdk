@@ -1,5 +1,7 @@
 """Host workflow contracts: resolved settings, read-only diagnostics and checks."""
+import ast
 import contextlib
+import importlib
 import io
 import json
 import os
@@ -11,8 +13,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from koheron import check, doctor
-from koheron.diagnostics import Reporter
+import koheron
+from koheron_sdk import check, doctor
+from koheron_sdk.diagnostics import Reporter
 
 SDK = Path(__file__).resolve().parents[2]
 CFG = 'examples/red-pitaya/fft/stemlab-125-14.mk'
@@ -56,6 +59,19 @@ class MakeWorkflowTest(unittest.TestCase):
         self.assertEqual(values['GCC_ARCH'], 'aarch64-linux-gnu')
         self.assertFalse(self.cache.exists())
         self.assertIn('CFG is not defined', self.make('info', success=False).stderr)
+
+    def test_examples_use_pinned_external_client(self):
+        pin = (SDK / 'python/requirements.txt').read_text().splitlines()
+        self.assertIn(f'koheron=={koheron.__version__}', pin)
+        self.assertFalse(Path(koheron.__file__).resolve().is_relative_to(SDK / 'python'))
+        # Import each example's client symbols without executing hardware scripts.
+        for script in (SDK / 'examples').rglob('*.py'):
+            for node in ast.walk(ast.parse(script.read_bytes(), filename=str(script))):
+                if isinstance(node, ast.ImportFrom) and (node.module or '').split('.')[0] == 'koheron':
+                    with self.subTest(script=script, module=node.module):
+                        module = importlib.import_module(node.module)
+                        for name in node.names:
+                            self.assertTrue(hasattr(module, name.name), name.name)
 
     def test_hardware_scripts_select_configured_instrument_and_host(self):
         for cfg in ('alpha15/vco/config.mk', 'red-pitaya/adc-dac/stemlab-125-14.mk'):
