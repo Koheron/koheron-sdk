@@ -10,6 +10,9 @@ memory:
     - adp5071_sync
     - channel_select
     - channel_offset[2]
+    - reset
+    - trig
+    - pkt_count
   - name: ps_control
     offset: 0x5400_0000
     range: 4K

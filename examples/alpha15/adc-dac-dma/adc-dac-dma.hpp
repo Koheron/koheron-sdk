@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <array>
+#include <vector>
 #include <thread>
 
 // AXI DMA Registers
@@ -61,6 +62,10 @@ class AdcDacDma
     , ocm_s2mm(hw::get_memory<mem::ocm_s2mm>())
     , sclr(hw::get_memory<mem::sclr>())
     {
+        ctl.write<reg::channel_offset0>(0);
+        ctl.write<reg::channel_offset1>(0);
+        select_adc_channel(0);
+
         // Unlock SCLR
         sclr.write<Sclr_regs::sclr_unlock>(0xDF0D);
 
@@ -99,32 +104,26 @@ class AdcDacDma
     }
 
     void select_adc_channel(uint32_t channel) {
-        if (channel == 0) {
-            ctl.clear_bit<reg::channel_select, 0>();
-            ctl.clear_bit<reg::channel_select, 1>();
-        } else if (channel == 1) {
-            ctl.set_bit<reg::channel_select, 0>();
-            ctl.clear_bit<reg::channel_select, 1>();
-        } else if (channel == 3) { // Diff or sum of channels
-            ctl.clear_bit<reg::channel_select, 0>();
-            ctl.set_bit<reg::channel_select, 1>();
+        // Each mux bit replaces that ADC with zero. Bit 2 selects A+B
+        // instead of A-B, so channel 1 needs addition to preserve polarity.
+        switch (channel) {
+            case 0: ctl.write<reg::channel_select>(0b010); break;
+            case 1: ctl.write<reg::channel_select>(0b101); break;
+            case 3: ctl.write<reg::channel_select>(add ? 0b100 : 0); break;
+            default:
+                log<ERROR>("AdcDacDma: invalid channel\n");
+                return;
         }
+        selected_channel = channel;
     }
 
     void set_operation(uint32_t operation) {
-        // operation:
-        // 0 : Substration
-        // 1 : Addition
-
-        operation == 0 ? ctl.clear_bit<reg::channel_select, 2>()
-                       : ctl.set_bit<reg::channel_select, 2>();
+        add = operation != 0;
+        if (selected_channel == 3) select_adc_channel(3);
     }
 
     void set_dac_data(const std::vector<uint32_t>& dac_data) {
-        auto& ram_mm2s = hw::get_memory<mem::ram_mm2s>();
-        for (uint32_t i = 0; i < dac_data.size(); i++) {
-            ram_mm2s.write_reg(4*i, dac_data[i]);
-        }
+        (void)set_dac_data_chunk(0, dac_data);
     }
 
     void set_descriptor_mm2s(uint32_t idx, uint32_t buffer_address, uint32_t buffer_length) {
@@ -150,29 +149,28 @@ class AdcDacDma
 
     void start_dma() {
         reset();
+        ctl.set_bit<reg::reset, 0>();
+        ctl.clear_bit<reg::reset, 0>();
+        ctl.write<reg::pkt_count>(n_desc);
         set_descriptors();
         // Write address of the starting descriptor
         dma.write<Dma_regs::mm2s_curdesc>(mem::ocm_mm2s_addr + 0x0);
         dma.write<Dma_regs::s2mm_curdesc>(mem::ocm_s2mm_addr + 0x0);
-        // Set DMA to cyclic mode
-        //dma.set_bit<Dma_regs::s2mm_dmacr, 4>();
-        // Start S2MM channel
         dma.set_bit<Dma_regs::mm2s_dmacr, 0>();
         dma.set_bit<Dma_regs::s2mm_dmacr, 0>();
-        // Write address of the tail descriptor
-        //dma.write<Dma_regs::s2mm_taildesc>(0x50);
-        dma.write<Dma_regs::mm2s_taildesc>(mem::ocm_mm2s_addr + (n_desc-1) * 0x40);
-        dma.write<Dma_regs::s2mm_taildesc>(mem::ocm_s2mm_addr + (n_desc-1) * 0x40);
 
-        //log_dma();
-        //log_hp0();
+        // Arm the ADC before starting DAC playback. Read back the DMA
+        // status before crossing from the DMA to the control registers.
+        dma.write<Dma_regs::s2mm_taildesc>(mem::ocm_s2mm_addr + (n_desc-1) * 0x40);
+        (void)dma.read<Dma_regs::s2mm_dmasr>();
+        ctl.set_bit<reg::trig, 0>();
+        ctl.clear_bit<reg::trig, 0>();
+        dma.write<Dma_regs::mm2s_taildesc>(mem::ocm_mm2s_addr + (n_desc-1) * 0x40);
     }
 
     void stop_dma() {
         dma.clear_bit<Dma_regs::mm2s_dmacr, 0>();
         dma.clear_bit<Dma_regs::s2mm_dmacr, 0>();
-        dma.write<Dma_regs::mm2s_taildesc>(mem::ocm_mm2s_addr + (n_desc-1) * 0x40);
-        dma.write<Dma_regs::s2mm_taildesc>(mem::ocm_s2mm_addr + (n_desc-1) * 0x40);
     }
 
     auto& get_adc_data() {
@@ -180,7 +178,39 @@ class AdcDacDma
         return data;
     }
 
+    // Offset and length are in packed uint32_t words. Append new RPCs here to
+    // preserve the operation IDs of existing clients.
+    bool set_dac_data_chunk(uint32_t offset, const std::vector<uint32_t>& dac_data) {
+        constexpr auto capacity = hw::Memory<mem::ram_mm2s>::size / sizeof(uint32_t);
+        if (offset > capacity || dac_data.size() > capacity - offset) {
+            log<ERROR>("DAC upload exceeds reserved waveform RAM\n");
+            return false;
+        }
+        auto& ram_mm2s = hw::get_memory<mem::ram_mm2s>();
+        for (uint32_t i = 0; i < dac_data.size(); ++i) {
+            ram_mm2s.write_reg(sizeof(uint32_t) * (offset + i), dac_data[i]);
+        }
+        return true;
+    }
+
+    bool wait_dma() {
+        // A 4 Mi-sample ADC transfer takes about 280 ms at 15 MS/s.
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (std::chrono::steady_clock::now() < deadline) {
+            const auto tx = dma.read<Dma_regs::mm2s_dmasr>();
+            const auto rx = dma.read<Dma_regs::s2mm_dmasr>();
+            constexpr uint32_t errors = 0x770; // DMA and scatter/gather errors
+            if ((tx | rx) & errors) return false;
+            constexpr uint32_t idle = 1u << 1;
+            if ((tx & rx) & idle) return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        return false;
+    }
+
   private:
+    uint32_t selected_channel = 0;
+    bool add = false;
     hw::Memory<mem::control>& ctl;
     hw::Memory<mem::dma>& dma;
     hw::Memory<mem::ram_s2mm>& ram_s2mm;

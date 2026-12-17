@@ -15,6 +15,9 @@ class AdcDacBram(object):
         self.adc_size = self.get_adc_size()
         self.adc = np.zeros((2, self.adc_size))
         self.dac_clk_fs = 240E6
+        self.checked_capture = any(driver['class'] == 'AdcDacBram' and
+            any(function['name'] == 'get_adc_checked' for function in driver['functions'])
+            for driver in client.commands)
 
     @command()
     def get_dac_size(self):
@@ -32,23 +35,37 @@ class AdcDacBram(object):
         @command()
         def set_dac_data(self, data):
             pass
-        # Conversion to two's complement:
-        nbits = 16
-        nmax = 2**nbits
-        data1 = np.uint32(np.mod(np.floor(nmax / 2 * self.dac[0, :]) + nmax / 2, nmax) + nmax / 2)
-        data2 = np.uint32(np.mod(np.floor(nmax / 2 * self.dac[1, :]) + nmax / 2, nmax) + nmax / 2)
-        set_dac_data(self, data1 + (data2 << 16))
+        # Mask each signed sample before packing so a negative DAC0 sample
+        # cannot carry into the upper half of the DAC word.
+        words = np.mod(np.floor(32768 * self.dac), 65536).astype(np.uint32)
+        set_dac_data(self, words[0] | (words[1] << 16))
 
     def _to_two_complement(self, data):
         nbits = 18
         nmax = 2**nbits
         return (np.int32(data % nmax) - nmax/2) % nmax - nmax/2
 
-    @command()
+    @command(funcname='get_adc')
+    def _get_adc(self, channel):
+        return self.client.recv_array(self.adc_size, dtype='uint32')
+
+    @command(funcname='get_adc_checked')
+    def _get_adc_checked(self, channel):
+        self.client.check_ret_tuple()
+        valid = self.client.recv(fmt='?')
+        data = np.frombuffer(self.client.recv_all(self.adc_size * 4), dtype='<u4')
+        return valid, data
+
     def get_adc(self, channel):
-        data = self.client.recv_array(self.adc_size, dtype='uint32')
-        # self.adc[channel,:] = data
-        self.adc[channel,:] = self._to_two_complement(data)
+        if channel not in (0, 1):
+            raise ValueError('ADC channel must be 0 or 1')
+        if self.checked_capture:
+            valid, data = self._get_adc_checked(channel)
+            if not valid:
+                raise RuntimeError('BRAM acquisition timed out')
+        else:
+            data = self._get_adc(channel)
+        self.adc[channel, :] = self._to_two_complement(data)
 
     def set_dac_sine(self, ampl, freq):
         t = np.arange(self.dac_size) / self.dac_clk_fs

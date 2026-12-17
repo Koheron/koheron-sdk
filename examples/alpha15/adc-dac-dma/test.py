@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import os
-import time
 from koheron import connect
 import matplotlib.pyplot as plt
 import numpy as np
@@ -39,19 +38,15 @@ if __name__=="__main__":
 
     print("Set DAC waveform (chirp between {} and {} kHz)".format(1E-3 * fmin, 1E-3 * fmax))
     driver.dac = 0.9 * np.cos(2.0 * np.pi * (fmin + chirp * t_dac) * t_dac + phase)
+    driver.stop_dma()
     driver.set_dac()
     # Run DMA
 
     fs_adc = 15E6
-    adc = np.zeros(driver.n)
+    n_pts = driver.n // 2
+    print("Get ADC{} data ({} points)".format(adc_channel, n_pts))
+    driver.capture()
 
-    print("Get ADC{} data ({} points)".format(adc_channel, driver.n))
-    driver.start_dma()
-    time.sleep(driver.n / fs_adc)
-    driver.get_adc()
-    driver.stop_dma()
-
-    n_pts = 4*1024*1024
     t_adc = np.arange(n_pts) / fs_adc
     print("Plot first {} points".format(n_pts))
     plt.plot(1E3 * t_adc, driver.adc[0:n_pts] * input_span / 2**18)

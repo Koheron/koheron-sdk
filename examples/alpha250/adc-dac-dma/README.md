@@ -2,6 +2,7 @@
 
 Build with `make CFG=examples/alpha250/adc-dac-dma/config.mk`.
 The routed timing check is mandatory for this instrument.
+Run `make koheron_python` to install the shared DMA upload helper.
 
 `test.py` and `bode_analyzer.py` upload packed `uint32` waveforms using
 `set_dac_data_chunk(offset, data)`. Offsets count words, and each 128 KiB chunk
