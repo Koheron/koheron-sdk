@@ -19,13 +19,19 @@ for {set i 0} {$i < 2} {incr i} {
   connect_pins [get_slice_pin [ctl_pin rf_adc_ctl$i] 21 21] adc_dac/adc${i}_delay_rst
 }
 
-# ADC add/substract channels 0 and 1
+# Preserve the carry and sign of the sum or difference.
+set adc_width [get_parameter adc_width]
+set sample_width [expr {$adc_width + 1}]
+# CIC stage truncation can subtract one LSB at the negative rail. Give
+# the filters a guard bit so a sum of -262144 cannot wrap positive.
+set filter_width [expr {$sample_width + 1}]
 
 cell xilinx.com:ip:c_addsub:12.0 adc_addsub {
-  A_WIDTH 18
-  B_WIDTH 18
-  OUT_WIDTH 19
+  A_WIDTH $adc_width
+  B_WIDTH $adc_width
+  OUT_WIDTH $sample_width
   ADD_MODE Add_Subtract
+  Latency 1
   CE false
 } {
   A adc_dac/adc0
@@ -37,20 +43,28 @@ cell xilinx.com:ip:c_addsub:12.0 adc_addsub {
 # Channel selection
 
 cell koheron:user:bus_multiplexer:1.0 adc_mux0 {
-  WIDTH 24
+  WIDTH $adc_width
 } {
   din0 adc_dac/adc0
   din1 adc_dac/adc1
   sel [get_slice_pin [ctl_pin channel_select] 0 0]
 }
 
+# Match the adder latency on the single-channel path and on valid.
+set single [get_Q_pin adc_mux0/dout 1 noce adc_dac/adc_clk]
+set sign [expr {$adc_width - 1}]
+set extended [get_concat_pin [list $single [get_slice_pin $single $sign $sign]]]
+
 cell koheron:user:bus_multiplexer:1.0 adc_mux1 {
-  WIDTH 24
+  WIDTH $sample_width
 } {
-  din0 adc_mux0/dout
+  din0 $extended
   din1 adc_addsub/S
   sel [get_slice_pin [ctl_pin channel_select] 1 1]
 }
+
+set msb [expr {$sample_width - 1}]
+set filter_input [get_concat_pin [list adc_mux1/dout [get_slice_pin adc_mux1/dout $msb $msb]]]
 
 # Use AXI Stream clock converter (ADC clock -> FPGA clock)
 set intercon_idx 0
@@ -58,8 +72,8 @@ set idx [add_master_interface $intercon_idx]
 cell xilinx.com:ip:axis_clock_converter:1.1 adc_clock_converter {
   TDATA_NUM_BYTES 3
 } {
-  s_axis_tdata adc_mux1/dout
-  s_axis_tvalid adc_dac/adc_valid
+  s_axis_tdata $filter_input
+  s_axis_tvalid [get_Q_pin adc_dac/adc_valid 1 noce adc_dac/adc_clk]
   s_axis_aresetn rst_adc_clk/peripheral_aresetn
   m_axis_aresetn [set rst${intercon_idx}_name]/peripheral_aresetn
   s_axis_aclk adc_dac/adc_clk
@@ -79,9 +93,9 @@ cell xilinx.com:ip:cic_compiler:4.0 cic {
   Differential_Delay $diff_delay
   Input_Sample_Frequency 15
   Clock_Frequency [expr [get_parameter fclk0] / 1000000.0]
-  Input_Data_Width [get_parameter adc_width]
+  Input_Data_Width $filter_width
   Quantization Truncation
-  Output_Data_Width 32
+  Output_Data_Width 34
   Use_Xtreme_DSP_Slice false
 } {
   aclk [set ps_clk$intercon_idx]
@@ -95,15 +109,23 @@ cell xilinx.com:ip:fir_compiler:7.2 fir {
   Sample_Frequency [expr 15.0 / $dec_rate]
   Clock_Frequency [expr [get_parameter fclk0] / 1000000.0]
   Coefficient_Width 32
-  Data_Width 32
+  Data_Width 34
   Output_Rounding_Mode Convergent_Rounding_to_Even
-  Output_Width 32
+  Output_Width 34
   Decimation_Rate 2
   BestPrecision true
   CoefficientVector [subst {{$fir_coeffs}}]
 } {
   aclk [set ps_clk$intercon_idx]
   S_AXIS_DATA cic/M_AXIS_DATA
+}
+
+# Keep the original gain through both filters, then saturate to the FIFO width.
+add_files -norecurse $project_path/decimator_fifo.v
+create_bd_cell -type module -reference decimator_fifo fifo_format
+connect_cell fifo_format {
+  aclk [set ps_clk$intercon_idx]
+  s_axis fir/M_AXIS_DATA
 }
 
 # Add AXI stream FIFO
@@ -117,7 +139,7 @@ cell xilinx.com:ip:axi_fifo_mm_s:4.3 adc_axis_fifo {
   s_axi_aclk [set ps_clk$intercon_idx]
   s_axi_aresetn [set rst${intercon_idx}_name]/peripheral_aresetn
   S_AXI [set interconnect_${intercon_idx}_name]/M${idx}_AXI
-  AXI_STR_RXD fir/M_AXIS_DATA
+  AXI_STR_RXD fifo_format/M_AXIS
 }
 
 assign_bd_address [get_bd_addr_segs adc_axis_fifo/S_AXI/Mem0]

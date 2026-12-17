@@ -1,18 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import time
-import math
-import numpy as np
-
 from koheron import command
 
 class Decimator(object):
     def __init__(self, client):
         self.client = client
-        # self.n_pts = 16384
         self.n_pts = 8192
-        self.fs = 125e6 # sampling frequency (Hz)
+        self.fs = 15e6 / (2048 * 2)  # ADC rate divided by CIC and FIR decimation
 
     @command()
     def get_fifo_occupancy(self):
@@ -28,5 +23,5 @@ class Decimator(object):
 
     @command()
     def read_adc(self):
-        return self.client.recv_array(8192, dtype='int32', check_type=False)
+        return self.client.recv_array(self.n_pts, dtype='int32', check_type=False)
 
