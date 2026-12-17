@@ -3,7 +3,10 @@
 Build FPGA instruments, Linux images, C++ servers and web interfaces for Xilinx
 Zynq boards.
 
-**V1 is the default branch.** Boards ship with V0.
+[V1.0](https://github.com/Koheron/koheron-sdk/releases/tag/V1.0) is the
+first stable V1 release. The default branch is `V1`.
+
+Boards ship with V0.
 Use a V1 OS image for V1 instruments; it does not run V0 instruments. See
 [migration](MIGRATING.md) or [staying on 0.x](#staying-on-0x).
 
@@ -46,7 +49,7 @@ board support or default instrument changes.
 ## Documentation
 
 - [V1.0 release notes and migration impact](RELEASE_NOTES.md)
-- [Candidate validation and hardware coverage](VALIDATION.md)
+- [V1.0 validation and hardware coverage](VALIDATION.md)
 - [Development guide](docs/development.md): commands, configuration and tests.
 - [FPGA builds](fpga/README.md): bitstream and timing commands.
 - [OS images](os/README.md): image builds and installation.

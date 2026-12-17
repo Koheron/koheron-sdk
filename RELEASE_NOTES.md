@@ -1,20 +1,21 @@
 # Koheron SDK V1.0 release notes
 
-These release notes compare the V0 branch with the V1.0 candidate.
+These release notes compare the V0 branch with the V1.0 release.
 
 - V0 `master` at [`d37dd080`](https://github.com/Koheron/koheron-sdk/tree/d37dd08061d0fc7e63d04b327c1fc530e054186c).
-- V1.0 candidate source at [`f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165).
+- V1 at the [`V1.0` tag](https://github.com/Koheron/koheron-sdk/tree/V1.0).
 
 The notes cover build tools, shared libraries, board support, the Linux runtime
 and selected instruments. The V0 comparison includes changes that reached
 `master` after the V0.24 tag. See [changes already in V0](#changes-already-in-v0).
 
-Boards still ship with V0. Use a V1 OS image for V1 instruments; a V1 image
+V1.0 ships as source. [Build a V1 OS image](README.md#quick-start) for
+your board before deploying V1 instruments. Boards ship with V0. A V1 image
 cannot run a V0 instrument. The [migration guide](MIGRATING.md) gives the
 configuration and C++ edits needed for a minimal port.
 
 See [release validation](VALIDATION.md) for the exact images and instruments
-tested on each board and the checks still pending before publication.
+tested on each board and the limits of that coverage.
 
 ## Contents
 
@@ -563,7 +564,7 @@ See [board definitions](boards),
 
 See [host checks](python/koheron/check.py), [server tests](server/tests),
 [board management tests](os/api/tests), [web tests](web/tests) and
-[the CI workflow](.github/workflows/ci.yml). Candidate results are recorded in
+[the CI workflow](.github/workflows/ci.yml). Test results are recorded in
 [release validation](VALIDATION.md).
 
 ## Changes already in V0
@@ -592,10 +593,10 @@ a commit list alone can overstate their functional differences.
 
 ```sh
 # SDK file changes between the compared snapshots
-git diff d37dd08061d0fc7e63d04b327c1fc530e054186c f94141b776ab37c7dfeaeb88460c37a003a26165 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
+git diff d37dd08061d0fc7e63d04b327c1fc530e054186c V1.0 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
 
 # V1 history beyond the V0 snapshot, including intermediate changes
-git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..f94141b776ab37c7dfeaeb88460c37a003a26165
+git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..V1.0
 
 # Changes already made on V0 since its last tagged release
 git log --oneline V0.24..d37dd08061d0fc7e63d04b327c1fc530e054186c

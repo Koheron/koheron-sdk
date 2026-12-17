@@ -1,16 +1,17 @@
 # V1.0 release validation
 
-As of 17 December 2026, [V1 source `f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165)
-passed host checks. **Release image validation is incomplete.** Only the
-STEMlab 125-14 PRO Gen 2 preset below was built from this exact revision.
-The [release notes](RELEASE_NOTES.md) compare it with V0.
+V1.0 is a source release. The [release notes](RELEASE_NOTES.md) compare it
+with V0. The image checksums below identify test builds. Hardware coverage
+varies by board. All changes since the
+[tested source at `f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165)
+are documentation updates.
 
 | Board | Evidence | Next hardware check |
 | --- | --- | --- |
-| STEMlab 125-14 PRO Gen 2 | Full preset built and SD readback verified | Confirm the board variant, boot, check factory MAC and DHCP, then exercise FFT and PNA |
+| STEMlab 125-14 PRO Gen 2 | Full preset built and SD readback verified | Physical validation deferred for V1.0 |
 | ALPHA15 | Earlier custom image booted and passed BRAM loopback. Updated analyzer server tested separately | Boot the standard preset with analyzer 0.1.2 and repeat raw capture, spectrum and loopback tests |
 | ALPHA250 | DMA, FFT and phase noise analyzer (PNA) tested with individual updates | Repeat on a fresh preset image and measure sustained sample coverage |
-| ALPHA250-4 | Earlier FFT build and DDR table comparison | Boot with updated DDR initialization and acquire all four inputs across both ADC pairs |
+| ALPHA250-4 | [Full preset](#alpha250-4-preset-at-4e12b5d5) booted and acquired all four inputs | Check channel mapping and amplitude with a known analog signal |
 
 ## Host and image checks at `f94141b7`
 
@@ -39,6 +40,52 @@ were checked. The raw image in `red-pitaya-pro-gen2-fft.zip` and the full
 291,504,128-byte region read back from the card matched SHA-256
 `7fe98328a07805cd9631774bc43e7f8ffa8baa34832dc6f2a8db53b24ac041bd`.
 Physical boot has yet to be tested.
+
+## ALPHA250-4 preset at `4e12b5d5`
+
+The [documentation merge](https://github.com/Koheron/koheron-sdk/commit/4e12b5d5a2cb6d996a78c5c60dd755d5d79009b3)
+left the build inputs unchanged from `f94141b7`. A clean checkout built
+the standard preset with Vivado/Vitis 2025.1 and enforced routed timing.
+
+| Instrument | Worst setup slack | Worst hold slack |
+| --- | ---: | ---: |
+| FFT 0.2.1 (default) | +0.189 ns | +0.018 ns |
+| ADC BRAM 0.2.1 | +0.064 ns | +0.067 ns |
+
+Vivado warned about two pin assignments for the unused `adc0_clk_in`
+interface. Both designs placed the active `adc1_clk_in` and `clk_gen_in`
+pairs on their assigned pins. All three bootloader DDR initialization
+tables matched ALPHA250's. All seven FFT workspace tests passed.
+
+- ZIP SHA-256 for `alpha250-4-fft.zip` was
+  `4aa6d89537f38e14b1e5662d67968dae3af40ba498b98ff17dd5ad5fe6d19b39`.
+- The raw image and 291,504,128-byte SD readback matched SHA-256
+  `6a9ce3b03844a76a8f24426fb0ccc9a1e884ec36cabc98e0d080038b945ea50b`.
+
+The board booted, negotiated Gigabit Ethernet and expanded the root
+filesystem to 59 GiB. Both installed instrument ZIPs matched the build.
+The management API and FFT web page responded.
+
+### Supply limit and concurrent acquisition
+
+With the bench supply limited to 1 A, the board reset twice during
+concurrent memory and FFT tests. The last reset set the power-on reset
+bit in `REBOOT_STATUS`. After the operator raised the limit to 2 A and
+rebooted, the same workload and an extended run passed. The supply voltage
+and current were not logged, so the cause of the resets remains unconfirmed.
+
+- The memory test wrote and verified a 192 MiB userspace allocation in
+  162 passes using constant, alternating and address-dependent patterns.
+- At 250 MS/s per ADC, both FFT engines returned 768 finite spectra per
+  input across four inputs. Each group of 12 contained 12 distinct spectra.
+  All 89 status polls showed the same server invocation and zero restarts.
+- After switching to ADC BRAM, 24 triggers produced 24 distinct captures
+  of 65,536 samples per input. FFT was restored and all four inputs
+  returned fresh spectra again. The boot ID stayed unchanged and the
+  kernel journal reported no errors.
+
+These tests checked acquisition and stability. No known analog stimulus
+was used to verify physical channel mapping or absolute amplitude.
 
 ## Hardware tests on earlier builds
 
@@ -92,12 +139,11 @@ coverage at CIC 50. Valid spectra alone cannot establish continuous
 capture. Track sustained throughput separately in
 [issue #810](https://github.com/Koheron/koheron-sdk/issues/810).
 
-## Before publication
+## Validating additional images
 
-1. Decide which of the nine presets in `./build.sh --list` to publish and
-   confirm the toolchain. The [Linux proposal](https://github.com/Koheron/koheron-sdk/pull/902)
-   and [toolchain draft](https://github.com/Koheron/koheron-sdk/pull/911)
-   are outside this snapshot. Repeat affected checks if the inputs change.
+1. Select the board preset with `./build.sh --list` and use the
+   [documented toolchain](RELEASE_NOTES.md#toolchains-and-defaults).
+   Repeat affected checks if the inputs change.
 2. Build the selected presets from a clean checkout of the release tag.
    Verify the commit and tag in each manifest. Record separate SHA-256
    checksums for the distributed ZIP and its raw image.
@@ -205,8 +251,8 @@ for the subsequent startup and three-band checks.
 [ALPHA15 loopback record #681](https://github.com/Koheron/koheron-sdk/pull/681),
 [Shared zero-copy fix #688](https://github.com/Koheron/koheron-sdk/pull/688)
 
-ALPHA250-4 needs a fresh boot with the updated DDR initialization and live
-FFT acquisition on all four inputs across both ADC pairs. The November
+At that point ALPHA250-4 still needed a fresh boot with the updated DDR
+initialization and live acquisition on both ADC pairs. The November
 candidate's generated DDR configuration and all three first-stage bootloader
 DDR register tables matched ALPHA250's.
 [DDR preset update #869](https://github.com/Koheron/koheron-sdk/pull/869)
