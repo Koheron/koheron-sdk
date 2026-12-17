@@ -16,6 +16,8 @@ async function host(t, board) {
     const project = board === 'alpha250-dpll' ? 'alpha250/dpll' : board + '/phase-noise-analyzer';
     const dom = new JSDOM(read(`examples/${project}/web/index.html`), {runScripts:'outside-only', pretendToBeVisual:true});
     const w = dom.window, d = w.document;
+    // DpllWorkspace sets the board-specific reference key before creating the monitor plot.
+    if (board === 'alpha250-dpll') { d.body.dataset.board = board; }
     w.setTimeout = w.requestAnimationFrame = () => 0;
     const adapter = signed ? 'examples/alpha250-4/phase-noise-analyzer/web/plot.ts' : 'web/phase-noise/analyzer/plot.ts';
     w.eval(ts.transpileModule([...common, adapter].map(read).join('\n'),
