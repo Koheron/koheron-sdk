@@ -1,4 +1,5 @@
 #pragma once
+#include "server/drivers/phase-noise/phase-calibration.hpp"
 #include "server/drivers/phase-noise/cyclic-phase-dma.hpp"
 #include "dds.hpp"
 #include "server/hardware/memory_manager.hpp"
@@ -25,12 +26,10 @@ struct RedPitayaPhaseNoiseBoard {
     }
     double sampling_frequency() { return prm::adc_clk; }
     uint32_t reference_clock() { return 0; } // fixed on-board oscillator
-    double power_conversion(uint32_t, double) {
-        // Nominal +/-1 V input (LV jumper); 14-bit ADC shifted left by two.
-        // The 33 -> 24-bit complex product shifts 9 bits; the status path
-        // drops another 8 after filtering. Mixing halves carrier amplitude,
-        // so legacy status IQ / 65536 still equals Vpeak / 16.
-        // Convert Vpeak^2 / (2 * 50 ohm) to mW. Board gain is uncalibrated.
-        return 256.0 / (2.0 * 50.0 * .001);
+    double power_conversion(uint32_t, double frequency) {
+        // Nominal +/-1 V input (LV jumper), 14-bit ADC shifted left by two.
+        constexpr double range = 2.0;
+        const double factor = phase_calibration::carrier_power_factor(frequency, sampling_frequency());
+        return factor * range * range / (50.0 * .001);
     }
 };

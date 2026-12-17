@@ -1,4 +1,5 @@
 #pragma once
+#include "server/drivers/phase-noise/phase-calibration.hpp"
 #include "dpll.hpp"
 #include "boards/alpha250/drivers/ltc2157.hpp"
 #include <scicpp/polynomials.hpp>
@@ -38,6 +39,7 @@ struct BasicDpllMonitorBoard {
         auto& adc = rt::get_driver<Ltc2157>();
         const double range = adc.get_input_voltage_range(channel);
         const double response = scicpp::polynomial::polyval(frequency, adc.tf_polynomial<double>(channel));
-        return response * 22.0 * range * range / (50.0 * .001);
+        const double factor = phase_calibration::carrier_power_factor(frequency, sampling_frequency());
+        return response * factor * range * range / (50.0 * .001);
     }
 };
