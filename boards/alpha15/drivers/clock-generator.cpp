@@ -30,7 +30,6 @@ ClockGenerator::ClockGenerator()
 }
 
 void ClockGenerator::phase_shift(int32_t n_shifts) {
-    std::lock_guard lock(clock_cfg::sampling_mutex);
     auto& mm = require<hw::MemoryManager>();
 
     // Wait for end of previous phase shift
@@ -55,7 +54,6 @@ int32_t ClockGenerator::set_tcxo_calibration(uint8_t new_cal) {
 }
 
 int32_t ClockGenerator::set_tcxo_clock(uint8_t value) {
-    std::lock_guard lock(clock_cfg::sampling_mutex);
     // AD5141 non volatile digital potentiometer for TCXO frequency adjustment
     static constexpr uint32_t i2c_address = 0b0101111;
     std::array<uint8_t, 2> buff {0b00010000, value};
@@ -63,7 +61,6 @@ int32_t ClockGenerator::set_tcxo_clock(uint8_t value) {
 }
 
 void ClockGenerator::init() {
-    std::lock_guard lock(clock_cfg::sampling_mutex);
     log("Clock generator: Setting default configuration ...\n");
     std::array<uint8_t, 1> cal_array;
     eeprom.read<eeprom_map::clock_generator_calib::offset>(cal_array);
@@ -73,14 +70,12 @@ void ClockGenerator::init() {
 }
 
 void ClockGenerator::set_reference_clock(uint32_t clkin_) {
-    std::lock_guard lock(clock_cfg::sampling_mutex);
     if (clkin_ != clkin) {
         configure(CLKIN_SELECT, clkin_, clk_cfg);
     }
 }
 
 void ClockGenerator::set_sampling_frequency(uint32_t fs_select) {
-    std::lock_guard lock(clock_cfg::sampling_mutex);
     if (fs_select < clock_cfg::configs.size() && fs_select != fs_selected) {
         if (configure(SAMPLING_FREQ_SET, clkin, clock_cfg::configs[fs_select]) == 0) {
             fs_selected = fs_select;

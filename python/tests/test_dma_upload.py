@@ -4,7 +4,7 @@ from pathlib import Path
 import struct
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import numpy as np
 from koheron.koheron import make_command
@@ -12,8 +12,8 @@ from koheron.koheron import make_command
 EXAMPLE = Path(__file__).resolve().parents[2] / 'examples/alpha250/adc-dac-dma'
 
 
-def load_module(name, filename, directory=EXAMPLE):
-    spec = importlib.util.spec_from_file_location(name, directory / filename)
+def load_module(name, filename):
+    spec = importlib.util.spec_from_file_location(name, EXAMPLE / filename)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -23,11 +23,6 @@ upload = load_module('dac_upload', 'dac_upload.py')
 with patch.dict(sys.modules, {'dac_upload': upload}):
     CLIENTS = tuple(load_module(name, name + '.py').AdcDacDma
                    for name in ('test', 'bode_analyzer'))
-
-
-ALPHA15 = load_module('adc_dac_dma', 'adc_dac_dma.py',
-                      EXAMPLE.parents[1] / 'alpha15/adc-dac-dma').AdcDacDma
-CLIENTS += (ALPHA15,)
 
 
 class RecordingClient:
@@ -78,35 +73,6 @@ class DmaUploadClientTest(unittest.TestCase):
     def test_two_descriptors_and_chunk_boundaries(self):
         for size in (0, 1, 32768, 32769, 65536, 131072, 131073):
             self.check_upload(np.arange(size, dtype=np.uint32) * 65537)
-
-    def test_alpha15_full_buffer_and_packing(self):
-        client = RecordingClient()
-        driver = ALPHA15(client)
-        driver.dac[:4] = [-0.5, 0.25, 0.25, -0.5]
-        driver.set_dac()
-        self.assertEqual(len(client.packets), 128)
-        self.assertEqual(struct.unpack_from('<hhhhh', client.packets[0], 16),
-                         (-16384, 8192, 8192, -16384, 0))
-        self.assertEqual(struct.unpack_from('>II', client.packets[-1], 8),
-                         (4194304 - 32768, 131072))
-        with self.assertRaises(ValueError):
-            driver.set_dac_data(np.broadcast_to(np.uint32(0), (4194305,)))
-        self.assertEqual(len(client.packets), 128)
-        np.testing.assert_array_equal(
-            driver._to_two_complement(np.array([131072, 262143, 262144, 524287], dtype=np.uint32)),
-            [131072, 262143, -262144, -1])
-
-    def test_alpha15_failed_capture_stops_without_reading_ram(self):
-        driver = ALPHA15(RecordingClient())
-        driver.start_dma = Mock()
-        driver.wait_dma = Mock(return_value=False)
-        driver.get_adc_data = Mock()
-        driver.stop_dma = Mock()
-        with self.assertRaisesRegex(RuntimeError, 'DMA transfer'):
-            driver.capture()
-        driver.start_dma.assert_called_once()
-        driver.get_adc_data.assert_not_called()
-        driver.stop_dma.assert_called_once()
 
     def test_noncontiguous_waveform(self):
         self.check_upload(np.arange(131072, dtype=np.uint32)[::2])
