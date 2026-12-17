@@ -7,14 +7,15 @@ builds all FFT web applications and runs these suites.
 From the repository root, with the SDK Python dependencies installed:
 
 ```sh
-PYTHONPATH=python python3 examples/alpha250/fft/tests/test_protocol.py
+PYTHONPATH=python python3 -m unittest discover -s examples/alpha250/fft/tests -p 'test_*.py'
 node examples/alpha250/fft/tests/test_web_protocol.js
 ```
 
 The web test uses the repository's `typescript` dependency. Both protocol tests
 exercise the actual client decoder with an eight-field server response, including
 internal and external reference selections. The Python test also checks that the
-following response remains aligned.
+following response remains aligned. The sweep tests cover tone selection,
+harmonic bin limits, interruption and restoration with simulated drivers.
 
 After generating the FFT server headers (`make CFG=examples/alpha250/fft/config.mk
 server drivers_json`), check the owned-snapshot API contract:
