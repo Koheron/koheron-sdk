@@ -498,6 +498,9 @@ See [board definitions](boards),
   controlled RPC performance measurements. [BIST guide](examples/red-pitaya/bist/README.md)
 - ALPHA15 BRAM and DMA now enforce routed timing. DMA adds one 240 MHz
   cycle (about 4.17 ns) of DAC output latency on both channels.
+- [ALPHA15 DMA 0.2.0](examples/alpha15/adc-dac-dma/README.md) fixes channel
+  selection, full 16 MiB uploads and stale ADC samples at startup. Update
+  the Python package and deploy the complete instrument ZIP together.
 - The ALPHA15 signal analyzer uses the shared FFT workspace for its three-band
   spectrum, reference captures and CSV/PNG exports. [ALPHA15 guide](examples/alpha15/signal-analyzer/README.md)
 - Fixed ALPHA250 BRAM capture completion, DMA waveform uploads and the FPGA
