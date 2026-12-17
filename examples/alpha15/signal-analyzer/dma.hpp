@@ -5,9 +5,10 @@
 #ifndef __ALPHA15_SIGNAL_ANALYZER_DMA_HPP__
 #define __ALPHA15_SIGNAL_ANALYZER_DMA_HPP__
 
-#include "server/hardware/memory_manager.hpp"
+#include "server/drivers/dma-s2mm.hpp"
 
 #include <array>
+#include <limits>
 
 // https://www.xilinx.com/support/documentation/ip_documentation/axi_dma/v7_1/pg021_axi_dma.pdf
 namespace Dma_regs {
@@ -20,13 +21,7 @@ namespace Dma_regs {
 class Dma
 {
   public:
-    Dma() : dma(hw::get_memory<mem::dma>())
-    {
-        // Set AXI_HP0 to 32 bits
-        auto& axi_hp0 = hw::get_memory<mem::axi_hp0>();
-        axi_hp0.set_bit<0x0, 0>();
-        axi_hp0.set_bit<0x14, 0>();
-    }
+    Dma() : dma(hw::get_memory<mem::dma>()) {}
 
     void reset_dma() {
         dma.set_bit<Dma_regs::s2mm_dmacr, 2>();
@@ -45,14 +40,19 @@ class Dma
     }
 
     auto& get_data() {
-        reset_dma();
-        start_dma();
-        set_destination_address(mem::ram_addr);
-        set_length(4 * n_pts);
+        // The FPGA emits TLAST after 2^20 samples at 15 MS/s.
+        engine.start_transfer<mem::ram, n_pts, int32_t>();
+        if (!engine.wait_for_transfer_checked(n_pts / 15e6f)) {
+            // Preserve the fixed-length RPC without returning stale RAM. The
+            // selector only writes 19-bit words, so this sentinel is unambiguous.
+            data.fill(std::numeric_limits<int32_t>::min());
+            return data;
+        }
         return hw::get_memory<mem::ram>().read_array<int32_t, 1000000, 12288>();
     }
 
   private:
+    DmaS2MM engine;
     hw::Memory<mem::dma>& dma;
     static constexpr uint32_t n_pts = 1024*1024;
     std::array<int32_t, 1000000> data;
