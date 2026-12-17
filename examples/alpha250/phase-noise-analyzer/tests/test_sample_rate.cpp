@@ -38,6 +38,12 @@ int main(int argc, char**) {
         assert(std::get<3>(snapshot) == fs);
         assert(std::get<5>(snapshot) == 100);
         assert(std::get<2>(snapshot) == 8);
+        // At 10 MHz the image is negligible at both sample rates. With the
+        // stub's 1 V span, a -2048 Q readback represents a 0.25 V peak sine.
+        hw::get_memory<mem::status>().write<reg::demod0>(0xf8000000u);
+        const double dbm = 10 * std::log10(.25 * .25 / (2 * 50 * .001));
+        assert(std::abs(analyzer.get_carrier_power(4) - dbm) < .001);
+        assert(std::abs(std::get<4>(analyzer.get_measurements(4)) - dbm) < .001);
         double power = 0;
         for (unsigned bin = 62; bin <= 66; ++bin) power += std::get<16>(snapshot)[bin].eval() * fs / 32768;
         assert(std::abs(power / .005 - 1) < .005);

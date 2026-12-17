@@ -4,6 +4,9 @@ source "$(dirname "$0")/host-test-env.sh"
 output=tmp/tests/phase-noise
 mkdir -p "$output"
 "$PNA_TEST_CXX" "${flags[@]}" -Wall -Wextra -Werror \
+    server/drivers/phase-noise/tests/test_carrier_power.cpp -o "$output/carrier-power"
+"$output/carrier-power"
+"$PNA_TEST_CXX" "${flags[@]}" -Wall -Wextra -Werror \
     server/drivers/phase-noise/tests/test_spectrum_publication.cpp -o "$output/publication"
 "$output/publication" "$output/spectrum-frame.bin"
 "$PNA_TEST_CXX" -Iserver/drivers/phase-noise/tests/stubs "${flags[@]}" \
