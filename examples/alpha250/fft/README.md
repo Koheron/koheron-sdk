@@ -145,3 +145,30 @@ The Red Pitaya implementation uses the shared FPGA PSD pipeline and C++ FFT
 core with a 14-bit ADC at 125 MS/s, a 2048-point FFT and LUT butterflies to fit
 the Zynq-7010. Its AXI control fabric runs at 125 MHz to meet timing with the DDS/PM hardware. The ALPHA250 configuration retains
 its reference parameters and DSP butterflies.
+
+## Python loopback sweeps
+
+Start with both DACs muted. For the two direct loopback scripts, connect DAC0
+to ADC0 and DAC1 to ADC1. The scripts drive one unmodulated DAC at a time.
+Run from the SDK root with the Python SDK, NumPy and Matplotlib installed.
+Replace the host address with your board's address.
+
+```sh
+export HOST=192.168.1.100
+python3 examples/alpha250/fft/python/test_crosstalk_dac.py
+python3 examples/alpha250/fft/python/test_distortion_dac_adc.py
+```
+
+The crosstalk file contains three rows with frequency in Hz, DAC0 leakage
+into ADC1 in dB and DAC1 leakage into ADC0 in dB. These ratios include both
+analog paths and the cabling. The distortion file contains frequency in Hz
+and HD2 and HD3 in dBc for DAC0 to ADC0. The ADC-only scripts prompt for
+different wiring, filters or termination.
+
+Each sweep uses the current sample rate and rectangular window. It skips
+frequencies whose fundamental or requested harmonics fall outside the FFT.
+At 200 MS/s this excludes the 40 MHz filter point because HD3 is at 120 MHz.
+Each driven measurement checks the strongest non-DC bin. The scripts mute
+the tone before prompting for wiring changes and restore the original FFT
+input, window and muted generator settings on exit. Keep the connection
+open and avoid changing settings from another client during a sweep.
