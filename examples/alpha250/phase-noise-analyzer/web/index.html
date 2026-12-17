@@ -78,7 +78,7 @@
       <div id="plot-basics"></div>
     </div>
     <div class="spectrum-readouts">
-      <div><span class="readout-label">Carrier</span><strong class="carrier-power-span">—</strong></div>
+      <div><span class="readout-label">Carrier</span><strong class="carrier-power-span">—</strong><span id="carrier-warning" role="status"></span></div>
       <div><span class="readout-label">Phase jitter</span><strong class="phase-jitter-span">—</strong></div>
       <div><span class="readout-label">Time jitter</span><strong class="time-jitter-span">—</strong></div>
       <span class="jitter-range"><span class="readout-label">Jitter band</span> <span id="jitter-range">—</span></span>
@@ -104,9 +104,12 @@
           </select>
         </label>
         <span id="precision-status" class="precision-status" role="status">Waiting…</span>
+        <label class="control-field" title="Warn when live carrier power falls below this level. Clear to disable. This setting applies only to this page.">Carrier floor
+          <span><input id="carrier-minimum" type="text" spellcheck="false" placeholder="Off" autocomplete="off" aria-label="Carrier warning threshold in dBm"> dBm</span>
+        </label>
         <div class="tracking-controls">
           <label class="toggle" title="Track the selected ADC carrier slowly. Turning off restores the nominal LO frequencies."><input type="checkbox" class="tracking-enabled-input">Slow tracking</label>
-          <span class="tracking-readout"><span class="tracking-state">Off</span><span>BW ≤ <span class="tracking-effective-bandwidth">---</span> Hz</span><span>LO 0 <span class="tracking-correction-0">---</span> Hz</span><span>LO 1 <span class="tracking-correction-1">---</span> Hz</span></span>
+          <span class="tracking-readout"><span class="tracking-state" title="Lock indicates frequency convergence. Check carrier power separately.">Off</span><span>BW ≤ <span class="tracking-effective-bandwidth">---</span> Hz</span><span>LO 0 <span class="tracking-correction-0">---</span> Hz</span><span>LO 1 <span class="tracking-correction-1">---</span> Hz</span></span>
         </div>
         <div class="config-actions"><button type="button" class="save-cfg" title="Save analyzer and local oscillator settings on the board. DAC settings are independent.">Save settings</button><span id="save-config-status" class="sr-only" role="status"></span></div>
       </fieldset>

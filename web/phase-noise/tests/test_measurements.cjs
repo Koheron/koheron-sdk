@@ -42,6 +42,37 @@ for (const [board, instrument] of [['alpha250','phase-noise-analyzer'],['alpha25
     });
 }
 
+for (const board of ['alpha250', 'red-pitaya']) {
+    test(`${board} warns only for an enabled live carrier limit and clears stale warnings`, t => {
+        const {d,readout} = host(t,board,'phase-noise-analyzer');
+        const minimum = d.getElementById('carrier-minimum');
+        const warning = d.getElementById('carrier-warning');
+        const render = carrier_power => readout.render({carrier_power,phase_jitter:.001,
+            time_jitter:1e-12,freq_lo:10,freq_hi:100});
+        render(-69);
+        assert.equal(warning.textContent, '');
+        minimum.value = 'oops';
+        render(-69);
+        assert.equal(warning.textContent, 'Invalid limit');
+        minimum.value = '−30.5';
+        render(-69);
+        assert.equal(warning.textContent, 'Low carrier');
+        assert.equal(d.querySelector('.carrier-power-span').textContent, '-69.00 dBm');
+        render(-30.5);
+        assert.equal(warning.textContent, '');
+        render(NaN);
+        assert.equal(warning.textContent, 'Power unavailable');
+        minimum.value = '';
+        render(-69);
+        assert.equal(warning.textContent, '');
+        minimum.value = '0';
+        render(-1);
+        assert.equal(warning.textContent, 'Low carrier');
+        readout.clear();
+        assert.equal(warning.textContent, '');
+    });
+}
+
 for (const [name, file, format] of [
     ['single-stream', 'web/phase-noise/analyzer/phase-noise-analyzer.ts', 'ffffd'],
     ['cross-spectrum', 'examples/alpha250-4/phase-noise-analyzer/web/phase-noise-analyzer.ts', 'fdddd']
