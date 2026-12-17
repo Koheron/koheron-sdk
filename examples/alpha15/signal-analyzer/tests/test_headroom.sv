@@ -35,7 +35,7 @@ module test_headroom;
         begin
             @(negedge clk);
             start_count = samples;
-            data = {5'b0, code[18:0]};
+            data = {4'b0, code[19:0]};
             valid = 1;
             repeat (16 * rate) begin
                 do @(posedge clk); while (!ready);
@@ -44,7 +44,7 @@ module test_headroom;
             valid = 0;
             // Truncating the CIC stages can cost one output LSB.
             if (samples < start_count + 10 || $isunknown(last_cic) ||
-                last_cic < code * 8192 - 1 || last_cic > code * 8192 + 1)
+                last_cic < code * 4096 - 1 || last_cic > code * 4096 + 1)
                 $fatal(1, "rate %d code %d CIC %d", rate, code, last_cic);
             $display("rate %d code %d CIC %d", rate, code, last_cic);
         end
@@ -62,6 +62,8 @@ module test_headroom;
             check_level(65536);
             check_level(200000);
             check_level(-200000);
+            check_level(262142);
+            check_level(-262144);
         end
     endtask
 

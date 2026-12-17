@@ -116,8 +116,8 @@ class FifoSpectralAnalyzer {
 
     void acquire(uint32_t ntps_pts_fifo) {
         // A single ADC spans 2^18 codes. At power-of-two rates, the CIC
-        // maps 19 bits to 32 and the FIR divides by four.
-        constexpr double fifo_counts_per_span = 1u << (18 + 32 - 19 - 2);
+        // maps 20 bits to 32 and the FIR divides by four.
+        constexpr double fifo_counts_per_span = 1u << (18 + 32 - 20 - 2);
 
         fifo.wait_for_data(ntps_pts_fifo, fs);
 

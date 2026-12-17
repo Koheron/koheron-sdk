@@ -25,11 +25,16 @@ proc create {module_name fir_coeffs} {
     set dec_rate_max [get_parameter cic_decimation_rate_max]
     set n_stages [get_parameter cic_n_stages]
 
+    # Stage truncation can subtract one LSB at the negative rail. Sign-extend
+    # the 19-bit sum so -262144 cannot wrap to a positive CIC output.
+    set msb [get_parameter adc_width]
+    set filter_input [get_concat_pin [list tdata [get_slice_pin tdata $msb $msb]]]
+
     # Use AXI Stream clock converter (ADC clock -> PS clock)
     cell xilinx.com:ip:axis_clock_converter:1.1 adc_clock_converter {
         TDATA_NUM_BYTES 3
     } {
-        s_axis_tdata   tdata
+        s_axis_tdata   $filter_input
         s_axis_tvalid  tvalid
         s_axis_aresetn s_axis_aresetn
         m_axis_aresetn m_axis_aresetn
@@ -37,7 +42,6 @@ proc create {module_name fir_coeffs} {
         m_axis_aclk    ps_clk
     }
 
-    # Preserve the sign of the 19-bit ADC sum or difference on the padded AXI bus.
     cell xilinx.com:ip:cic_compiler:4.0 cic {
         Filter_Type Decimation
         Number_Of_Stages $n_stages
@@ -48,7 +52,7 @@ proc create {module_name fir_coeffs} {
         Differential_Delay $diff_delay
         Input_Sample_Frequency 15
         Clock_Frequency [expr [get_parameter fclk0] / 1000000.]
-        Input_Data_Width [expr {[get_parameter adc_width] + 1}]
+        Input_Data_Width [expr {$msb + 2}]
         Quantization Truncation
         Output_Data_Width 32
         Use_Xtreme_DSP_Slice false

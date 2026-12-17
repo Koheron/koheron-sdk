@@ -104,6 +104,7 @@ bash examples/alpha15/signal-analyzer/tests/run-headroom.sh
 
 The test drives the generated CIC at both rates with single-channel and
 combined ADC codes and checks the FIR gain independently. Sums and differences
-need 19 signed bits. The CIC expands those to 32 bits and the FIR divides by
-four, so one 18-bit ADC span corresponds to 2^29 FIFO counts. Deploy the FPGA
+need 19 signed bits. One extra sign bit protects the negative rail against CIC
+truncation. The CIC expands 20 bits to 32 bits and the FIR divides by
+four, so one 18-bit ADC span corresponds to 2^28 FIFO counts. Deploy the FPGA
 and server together to keep voltage readings consistent.
