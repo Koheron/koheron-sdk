@@ -1,9 +1,10 @@
 # V1.0 release validation
 
-As of 17 December 2026, [V1 source `f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165)
-passed host checks. **Release image validation is incomplete.** Only the
-STEMlab 125-14 PRO Gen 2 preset below was built from this exact revision.
-The [release notes](RELEASE_NOTES.md) compare it with V0.
+V1.0 is a source release. The [release notes](RELEASE_NOTES.md) compare it
+with V0. The image checksums below identify test builds. Hardware coverage
+varies by board. All changes since the
+[tested source at `f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165)
+are documentation updates.
 
 | Board | Evidence | Next hardware check |
 | --- | --- | --- |
@@ -138,12 +139,11 @@ coverage at CIC 50. Valid spectra alone cannot establish continuous
 capture. Track sustained throughput separately in
 [issue #810](https://github.com/Koheron/koheron-sdk/issues/810).
 
-## Before publication
+## Validating additional images
 
-1. Decide which of the nine presets in `./build.sh --list` to publish and
-   confirm the toolchain. The [Linux proposal](https://github.com/Koheron/koheron-sdk/pull/902)
-   and [toolchain draft](https://github.com/Koheron/koheron-sdk/pull/911)
-   are outside this snapshot. Repeat affected checks if the inputs change.
+1. Select the board preset with `./build.sh --list` and use the
+   [documented toolchain](RELEASE_NOTES.md#toolchains-and-defaults).
+   Repeat affected checks if the inputs change.
 2. Build the selected presets from a clean checkout of the release tag.
    Verify the commit and tag in each manifest. Record separate SHA-256
    checksums for the distributed ZIP and its raw image.
