@@ -2,6 +2,7 @@
 import numpy as np
 from scipy import signal
 import struct
+import time
 from koheron import command
 
 
@@ -158,23 +159,55 @@ class SingleChannelPhaseNoiseAnalyzer:
         # The server returns radians with CIC/FIR gain correction applied.
         return self.client.recv_array(self.npts, dtype='float32')
 
-    def phase_noise(self, navg=1, window='hann', verbose=False):
+    def _next_phase(self, previous):
+        # Allow a full window and the settling hops after a settings change.
+        deadline = time.monotonic() + 1.0 + 4 * self.npts / self.fs
+        while True:
+            # Poll the small status tuple before transferring 256 KiB of samples.
+            _, _, _, state, sequence, *_ = self.get_precision_status()
+            if state not in (0, 1):
+                reason = {2: "overrange", 3: "DMA error", 4: "sample gap"}.get(state, f"state {state}")
+                raise RuntimeError(f"Invalid phase capture ({reason})")
+            if state == 1 and sequence != previous:
+                # Read the common wire format before board-specific tuple reshaping.
+                sequence, _, _, valid, phase = get_phase_snapshot(self)
+                if not valid:
+                    raise RuntimeError("Phase capture invalidated during acquisition")
+                if sequence != previous:
+                    return sequence, phase
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Timed out waiting for a new valid phase capture")
+            time.sleep(min(0.05, self.npts / (4 * self.fs)))
+
+    def phase_noise(self, navg=1, window='hann', verbose=False, *, min_carrier_dbm=None):
+        """Average distinct valid captures, optionally checking live carrier power.
+
+        Power is measured separately after each snapshot. Choose a minimum for
+        your input path if missing or weak carriers should abort the average.
+        """
         if not isinstance(navg, (int, np.integer)) or navg < 1:
             raise ValueError("navg must be a positive integer")
+        if min_carrier_dbm is not None and not np.isfinite(min_carrier_dbm):
+            raise ValueError("min_carrier_dbm must be finite")
         self.fs = self.get_parameters()[1]
         win = signal.get_window(window, Nx=self.npts)
         f = np.arange((self.npts // 2 + 1)) * self.fs / self.npts
         psd = np.zeros(f.size)
 
+        previous = None
         power = 0
 
         for i in range(navg):
             if verbose:
                 print("Acquiring sample {}/{}".format(i + 1, navg))
 
-            phase = self.get_phase()
+            previous, phase = self._next_phase(previous)
+            if verbose or min_carrier_dbm is not None:
+                level = self.get_carrier_power(40)
+                if min_carrier_dbm is not None and (not np.isfinite(level) or level < min_carrier_dbm):
+                    raise RuntimeError(f"Carrier power {level:g} dBm fails minimum {min_carrier_dbm:g} dBm")
+                power += level
             psd += np.abs(np.fft.rfft(win * signal.detrend(phase, type="linear"))) ** 2
-            power += self.get_carrier_power(40)
 
         if verbose:
             print(power / navg)
@@ -189,8 +222,8 @@ class SingleChannelPhaseNoiseAnalyzer:
             psd_dB = 10.0 * np.log10(psd / 2.0) # dBc/Hz
         return f, psd_dB
 
-    def frequency_noise(self, navg=1, window='hann', verbose=False):
-        f, psd_dB = self.phase_noise(navg, window, verbose)
+    def frequency_noise(self, navg=1, window='hann', verbose=False, *, min_carrier_dbm=None):
+        f, psd_dB = self.phase_noise(navg, window, verbose, min_carrier_dbm=min_carrier_dbm)
         with np.errstate(divide="ignore"):
             psd_freq = psd_dB + 10.0 * np.log10(2.0) + 20.0 * np.log10(f)
         return f, psd_freq
