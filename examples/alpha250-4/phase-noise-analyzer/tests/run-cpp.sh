@@ -25,8 +25,7 @@ mkdir -p "$output"
 "$PNA_TEST_CXX" -I"$tests/stubs" "${flags[@]}" "$tests/test_dds.cpp" \
     examples/alpha250-4/phase-noise-analyzer/dds.cpp -o "$output/dds"
 "$output/dds"
-"$PNA_TEST_CXX" -I"$tests/stubs" \
-    -Iexamples/alpha250/phase-noise-analyzer/tests/stubs "${flags[@]}" \
+"$PNA_TEST_CXX" -I"$tests/stubs" "${flags[@]}" \
     "$tests/test_settings.cpp" \
     examples/alpha250-4/phase-noise-analyzer/phase-noise-analyzer.cpp \
     examples/alpha250-4/phase-noise-analyzer/dds.cpp \
