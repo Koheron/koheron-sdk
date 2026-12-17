@@ -69,15 +69,16 @@ def client(checked=True, valid=True, channel=False):
 
 
 class BramCaptureClientTest(unittest.TestCase):
-    def test_alpha15_negative_dac0_does_not_change_dac1(self):
-        driver = alpha15.AdcDacBram(client(channel=True))
-        driver.client = Mock()
-        driver.client.get_ids.return_value = (2, 4, [])
-        driver.dac[0] = [-0.5, 0.25, -1.0, 0]
-        driver.dac[1] = [0, -0.5, 0.25, -1.0]
-        driver.set_dac()
-        words = driver.client.send_command.call_args.args[-1]
-        np.testing.assert_array_equal(words, [0xc000, 0xc0002000, 0x20008000, 0x80000000])
+    def test_negative_dac0_does_not_change_dac1(self):
+        for board in (module, alpha15):
+            driver = board.AdcDacBram(client(channel=board is alpha15))
+            driver.client = Mock()
+            driver.client.get_ids.return_value = (2, 4, [])
+            driver.dac[0] = [-0.5, 0.25, -1.0, 0]
+            driver.dac[1] = [0, -0.5, 0.25, -1.0]
+            driver.set_dac()
+            words = driver.client.send_command.call_args.args[-1]
+            np.testing.assert_array_equal(words, [0xc000, 0xc0002000, 0x20008000, 0x80000000])
 
     def test_alpha15_channel_and_timeout_recovery(self):
         for checked in (False, True):
