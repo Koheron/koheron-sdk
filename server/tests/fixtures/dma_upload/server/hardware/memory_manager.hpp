@@ -12,12 +12,18 @@ constexpr uint32_t ram_mm2s_addr = 0x18000000, ram_s2mm_addr = 0x1c000000;
 }
 namespace reg {
 constexpr uint32_t reset = 0, channel_select = 4, pkt_count = 8, trig = 12;
+constexpr uint32_t channel_offset0 = 32, channel_offset1 = 36;
 }
 namespace hw {
+#ifdef TEST_ALPHA15
+constexpr uint32_t waveform_mib = 16;
+#else
+constexpr uint32_t waveform_mib = 64;
+#endif
 // Substitute only MMIO; include the real DMA driver unchanged.
 template<unsigned ID> struct Memory {
     static constexpr uint32_t size = (ID == mem::ram_mm2s || ID == mem::ram_s2mm)
-        ? 64 * 1024 * 1024 : 64 * 1024;
+        ? waveform_mib * 1024 * 1024 : 64 * 1024;
     std::vector<uint32_t> words = std::vector<uint32_t>(size / 4, 0xa5a5a5a5);
     size_t writes = 0;
     void write_reg(uint32_t offset, uint32_t value) {
