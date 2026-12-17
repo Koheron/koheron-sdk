@@ -34,10 +34,10 @@ class AdcDacBram(object):
         @command()
         def set_dac_data(self, data):
             pass
-        # Conversion to two's complement:
-        data1 = np.uint32(np.mod(np.floor(32768 * self.dac[0, :]) + 32768, 65536) + 32768)
-        data2 = np.uint32(np.mod(np.floor(32768 * self.dac[1, :]) + 32768, 65536) + 32768)
-        set_dac_data(self, data1 + (data2 << 16))
+        # Mask each signed sample before packing so a negative DAC0 sample
+        # cannot carry into the upper half of the DAC word.
+        words = np.mod(np.floor(32768 * self.dac), 65536).astype(np.uint32)
+        set_dac_data(self, words[0] | (words[1] << 16))
 
     @command(funcname='get_adc')
     def _get_adc(self):

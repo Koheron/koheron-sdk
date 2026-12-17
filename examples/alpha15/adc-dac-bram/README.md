@@ -18,14 +18,18 @@ the timeout and returns zeros. Manual triggers also wait for completion.
 
 ## Hardware loopback
 
-Connect DAC0 to ADC0 and DAC1 to ADC1. The test drives both outputs with
-different tones and swaps them before each read. It checks all 16 sections
-of each first capture on both ranges. It clears both waveforms and selects
-the 2.048 V range on exit.
+Connect DAC0 to ADC0 and DAC1 to ADC1. The test drives distinct tones on
+the two outputs and sweeps 12 frequencies on both ranges. It checks all
+16 sections of each capture, including the first after each waveform
+change, and flags residuals above 200 ADC codes. It clears both waveforms
+and selects the 2.048 V range on exit. Set `LOOPBACK_REPEATS` to change the
+default of 20 reads per frequency. `LOOPBACK_OUTPUT` selects the directory
+for results and representative captures.
 
 From the SDK root, substitute the board address for the example address.
 
 ```sh
 make deploy CFG=examples/alpha15/adc-dac-bram/config.mk HOST=192.168.1.100
-HOST=192.168.1.100 .venv/bin/python3 examples/alpha15/adc-dac-bram/validate_loopback.py
+HOST=192.168.1.100 LOOPBACK_OUTPUT=tmp/tests/alpha15-bram \
+    .venv/bin/python3 examples/alpha15/adc-dac-bram/validate_loopback.py
 ```

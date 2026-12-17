@@ -5,17 +5,14 @@
 #ifndef __DRIVERS_ADC_DAC_BRAM_HPP__
 #define __DRIVERS_ADC_DAC_BRAM_HPP__
 
-#include "server/runtime/syslog.hpp"
+#include "server/drivers/bram-capture.hpp"
 #include "server/hardware/memory_manager.hpp"
 #include "boards/alpha15/drivers/clock-generator.hpp"
 
 #include <array>
-#include <atomic>
 #include <mutex>
 #include <tuple>
 #include <cstdint>
-#include <thread>
-#include <chrono>
 
 constexpr uint32_t dac_size = mem::dac_range / sizeof(uint32_t);
 constexpr uint32_t adc_size = mem::adc0_range / sizeof(uint32_t);
@@ -25,7 +22,7 @@ class AdcDacBram
   public:
     void trigger_acquisition() {
         std::lock_guard lock(clock_cfg::sampling_mutex);
-        (void)acquire();
+        (void)bram::acquire();
     }
 
     uint32_t get_dac_size() {
@@ -54,36 +51,12 @@ class AdcDacBram
     std::tuple<bool, std::array<uint32_t, adc_size>> get_adc_checked(bool channel) {
         std::lock_guard lock(clock_cfg::sampling_mutex);
         std::tuple<bool, std::array<uint32_t, adc_size>> result{};
-        if (!acquire()) return result;
+        if (!bram::acquire()) return result;
         std::get<1>(result) = channel
             ? hw::get_memory<mem::adc1>().read_array<uint32_t, adc_size>()
             : hw::get_memory<mem::adc0>().read_array<uint32_t, adc_size>();
         std::get<0>(result) = true;
         return result;
-    }
-
- private:
-    bool acquire() {
-        auto& ctl = hw::get_memory<mem::control>();
-        auto& sts = hw::get_memory<mem::status>();
-        const auto previous = sts.read<reg::capture_complete>() & 1U;
-        ctl.set_bit<reg::trig, 0>();
-        (void)ctl.read<reg::trig>();
-        ctl.clear_bit<reg::trig, 0>();
-        (void)ctl.read<reg::trig>();
-
-        // At 15 MS/s, waiting for the next wrap and writing 32768 samples
-        // takes up to 4.37 ms. Only the last valid write toggles completion.
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(20);
-        while ((sts.read<reg::capture_complete>() & 1U) == previous) {
-            if (std::chrono::steady_clock::now() >= deadline) {
-                log<ERROR>("BRAM acquisition timed out\n");
-                return false;
-            }
-            std::this_thread::sleep_for(std::chrono::microseconds(50));
-        }
-        std::atomic_thread_fence(std::memory_order_seq_cst);
-        return true;
     }
 }; // class AdcDacBram
 
