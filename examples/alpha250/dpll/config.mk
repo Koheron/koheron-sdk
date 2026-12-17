@@ -1,6 +1,7 @@
 NAME := dpll
 VERSION := 0.2.0
 BOARD_PATH := $(SDK_PATH)/boards/alpha250
+OVERRIDE_DTSI := $(SDK_PATH)/fpga/axi_dma_mmio.dtsi
 ENFORCE_TIMING := 1
 MEMORY_YML = $(PROJECT_PATH)/memory.yml
 XDC += $(SDK_PATH)/boards/alpha250/config/ports.xdc

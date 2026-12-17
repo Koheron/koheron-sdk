@@ -3,4 +3,6 @@
     status = "okay";
     linux,uio-name = "irq-timer";
     linux,driver-override = "uio_pdrv_genirq";
+    // UIO handles the interrupt on the parent. Drop the DMAengine child.
+    /delete-node/ dma-channel@80000030;
 };

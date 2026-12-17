@@ -18,3 +18,6 @@
     linux,uio-name = "irq-fifo";
     linux,driver-override = "uio_pdrv_genirq";
 };
+
+// The server controls DMA through MMIO and uses UIO only for the FIFOs.
+&axi_dma_0 { status = "disabled"; };
