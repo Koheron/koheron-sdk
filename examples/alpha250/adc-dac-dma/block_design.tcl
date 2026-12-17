@@ -93,7 +93,6 @@ cell xilinx.com:ip:axis_dwidth_converter:1.1 axis_dwidth_converter_0 {
   aclk adc_dac/adc_clk
   aresetn acq_reset_pulser/local_aresetn
   s_axis_tdata adc_mux/dout
-  s_axis_tvalid axis_dwidth_converter_0/s_axis_tready
 }
 
 cell koheron:user:axis_packetizer:1.0 axis_packetizer_0 {
@@ -103,6 +102,7 @@ cell koheron:user:axis_packetizer:1.0 axis_packetizer_0 {
   aclk adc_dac/adc_clk
   aresetn acq_reset_pulser/local_aresetn
   S_AXIS axis_dwidth_converter_0/M_AXIS
+  capture_active axis_dwidth_converter_0/s_axis_tvalid
   trig [ctl_pin trig]
   pkt_count [ctl_pin pkt_count]
 }

@@ -7,6 +7,7 @@ module axis_packetizer #(
 
     input                            trig,
     input  [31:0]                    pkt_count,
+    output wire                      capture_active,
 
     input                            s_axis_tvalid,
     output                           s_axis_tready,
@@ -65,9 +66,11 @@ module axis_packetizer #(
         end
     end
 
-    // AXIS passthrough
-    // Keep the upstream width converter current while waiting for a trigger.
-    // Idle input beats are discarded; active beats still follow downstream TREADY.
+    // Both DMA drivers reset the packer before each trigger. Start collecting
+    // narrow ADC samples only after the trigger, before they form wide beats.
+    assign capture_active = packet_active;
+
+    // Drain any pending input in idle. Active beats follow downstream TREADY.
     assign s_axis_tready = aresetn & (~packet_active | m_axis_tready);
     assign m_axis_tvalid = packet_active & s_axis_tvalid;
     assign m_axis_tdata  = s_axis_tdata;
