@@ -24,7 +24,7 @@ source revision. These are development images built before tagging V1.0.
 Vivado 2026.2 also exported the standalone accumulator IP for
 `xc7z020clg400-2`. The archive passed `unzip -t`.
 
-A follow-up run on Ubuntu 24.04 passed 52 configurations and 184 host tests,
+A follow-up run on Ubuntu 24.04 passed 52 configurations and 186 host tests,
 including offline recovery of a virtual environment with a broken Python
 link. The KR260 Docker build switched TF-A from 2026.1 to 2026.2 and back
 to 2026.1. Each shared `bl31.elf` matched the selected release's build output.
@@ -34,6 +34,12 @@ An isolated parallel overlay build with test ZIPs kept the project's default
 instrument when the board cache contained an older copy. Reordering the
 selection reused the tar archive. Replacing or removing an extra instrument
 rebuilt it with the expected contents.
+
+An isolated ALPHA250 FFT `make os` run skipped boot files and the instrument
+ZIP to exercise the management targets. It built the three ARM binaries and
+dashboard from cached web dependencies and reused the outputs on a second run.
+In a temporary Git repository, the image manifest and board release file
+reported `none` for an untagged commit and picked up its tag on the next build.
 
 Using existing hardware exports and Vivado/Vitis 2025.1, changing
 `BOOT_MEDIUM` from `mmcblk0` to `mmcblk1` regenerated the ALPHA250 FFT

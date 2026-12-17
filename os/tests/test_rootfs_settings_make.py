@@ -78,6 +78,19 @@ exec /usr/bin/sha256sum "$@"
 
 
 class RootfsSettingsMakeTest(unittest.TestCase):
+    def test_os_builds_management_api_and_dashboard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Stub the expensive inputs while keeping the SDK's real include order.
+            result = subprocess.run(
+                ['make', '-f', 'Makefile', '-f', '-', 'CFG=examples/alpha250/fft/config.mk',
+                 f'TMP={root}', 'OS_FILES=', 'API_FILES=', 'WWW_ASSETS=', 'os'],
+                cwd=SDK, input='api: probe-api\nwww: probe-www\nprobe-%:\n\ttouch $(TMP)/$@\n',
+                text=True, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((root / 'probe-api').exists())
+            self.assertTrue((root / 'probe-www').exists())
+
     def test_parallel_overlay_installs_create_parents_before_copy(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

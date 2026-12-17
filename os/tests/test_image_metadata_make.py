@@ -102,6 +102,27 @@ include {SDK}/os/rootfs.mk
         self.assertEqual(self.snapshots(), snapshots)
         self.assertEqual(self.events.read_text(), events)
 
+    def test_tag_identifies_only_the_built_commit(self):
+        def git(*args):
+            subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                            '-c', 'commit.gpgSign=false', '-c', 'tag.gpgSign=false', *args],
+                           cwd=self.root, check=True, capture_output=True, timeout=10)
+
+        git('init')
+        git('commit', '--allow-empty', '-m', 'old release')
+        git('tag', 'V0.24')
+        git('commit', '--allow-empty', '-m', 'new candidate')
+        self.make()
+        self.assertIn('git_tag=none\n', self.manifest.read_text())
+        self.assertIn('GIT_TAG=none\n', self.release.read_text())
+        self.assertIn('GIT_DESCRIBE=V0.24-1-g', self.release.read_text())
+
+        git('tag', 'V1.0')
+        self.make()
+        self.assertIn('git_tag=V1.0\n', self.manifest.read_text())
+        self.assertIn('GIT_TAG=V1.0\n', self.release.read_text())
+        self.assert_cached()
+
     def test_unchanged_image_reuses_metadata_overlay_and_archive(self):
         self.make()
         manifest = dict(line.split('=', 1) for line in self.manifest.read_text().splitlines())

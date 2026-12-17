@@ -420,14 +420,12 @@ $(TMP_OS_PATH)/kernel.itb: $(TMP_OS_PATH)/kernel.its | $(TMP_OS_PATH)/
 
 OS_FILES := \
   $(INSTRUMENT_ZIP) \
-  $(API_FILES) \
-  $(WWW_ASSETS) \
   $(TMP_OS_PATH)/$(BOOT_BIN) \
   $(TMP_OS_PATH)/kernel.itb \
   $(TMP_OS_PATH)/devicetree.dtb
 
 .PHONY: os
-os: $(OS_FILES)
+os: $(OS_FILES) api www
 
 .PHONY: clean_os
 clean_os:

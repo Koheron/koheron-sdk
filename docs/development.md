@@ -81,7 +81,8 @@ targets; `make list` lists examples.
 | `make open_project` | Open the generated Vivado project. |
 | `make server` | Compile the C++ TCP/WebSocket server. |
 | `make web` | Build the instrument's TypeScript/CSS assets. |
-| `make os` | Build the board's Linux root filesystem. |
+| `make os` | Build the boot files, default instrument ZIP, management API and dashboard. |
+| `make base-rootfs` | Build the base Ubuntu root filesystem archive. |
 | `make uboot` | Build the bootloader; select its release with `UBOOT_VERSION=...`. |
 | `make image` | Build a bootable SD card image and release ZIP. |
 | `make flash` | Write an existing release ZIP to an SD card; run `image` first. |

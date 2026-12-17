@@ -250,7 +250,7 @@ GIT_IN_REPO := $(shell command -v git >/dev/null 2>&1 && git rev-parse --is-insi
 
 GIT_COMMIT   := $(shell [ "$(GIT_IN_REPO)" = yes ] && git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 GIT_BRANCH   := $(shell [ "$(GIT_IN_REPO)" = yes ] && git rev-parse --abbrev-ref HEAD 2>/dev/null   || echo unknown)
-GIT_TAG      := $(shell [ "$(GIT_IN_REPO)" = yes ] && git describe --tags --abbrev=0 2>/dev/null     || echo none)
+GIT_TAG      := $(shell [ "$(GIT_IN_REPO)" = yes ] && git describe --tags --exact-match 2>/dev/null || echo none)
 GIT_DESCRIBE := $(shell [ "$(GIT_IN_REPO)" = yes ] && git describe --tags --always --dirty=-dirty 2>/dev/null || echo unknown)
 # "dirty" = any tracked changes (ignores untracked for reproducibility; change to --untracked-files=normal if you want)
 GIT_DIRTY    := $(shell \
