@@ -2,6 +2,7 @@ NAME := tests-network
 VERSION := 1.0.0
 
 BOARD_PATH := $(SDK_PATH)/boards/alpha250
+OVERRIDE_DTSI := $(SDK_PATH)/fpga/axi_dma_mmio.dtsi
 
 MEMORY_YML = $(PROJECT_PATH)/memory.yml
 
