@@ -41,5 +41,9 @@ module test_cic;
         $display("PASS CIC");
         $finish;
     end
-    initial #10000000 $fatal(1, "Timeout");
+    // Five levels, nine CIC periods each, eleven clocks per input plus margin.
+    initial begin
+        repeat (5 * 9 * 2048 * 12) @(posedge clk);
+        $fatal(1, "Timeout");
+    end
 endmodule
