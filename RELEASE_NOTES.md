@@ -498,6 +498,9 @@ See [board definitions](boards),
   controlled RPC performance measurements. [BIST guide](examples/red-pitaya/bist/README.md)
 - ALPHA15 BRAM and DMA now enforce routed timing. DMA adds one 240 MHz
   cycle (about 4.17 ns) of DAC output latency on both channels.
+- [ALPHA15 BRAM 0.2.0](examples/alpha15/adc-dac-bram/README.md) waits for
+  the last ADC write before reading a capture. The updated Python client
+  reports timeouts and packs the two DAC channels independently.
 - [ALPHA15 DMA 0.2.0](examples/alpha15/adc-dac-dma/README.md) fixes channel
   selection, full 16 MiB uploads and stale ADC samples at startup. Update
   the Python package and deploy the complete instrument ZIP together.

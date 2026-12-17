@@ -30,6 +30,7 @@ ClockGenerator::ClockGenerator()
 }
 
 void ClockGenerator::phase_shift(int32_t n_shifts) {
+    std::lock_guard lock(clock_cfg::sampling_mutex);
     auto& mm = require<hw::MemoryManager>();
 
     // Wait for end of previous phase shift
@@ -54,6 +55,7 @@ int32_t ClockGenerator::set_tcxo_calibration(uint8_t new_cal) {
 }
 
 int32_t ClockGenerator::set_tcxo_clock(uint8_t value) {
+    std::lock_guard lock(clock_cfg::sampling_mutex);
     // AD5141 non volatile digital potentiometer for TCXO frequency adjustment
     static constexpr uint32_t i2c_address = 0b0101111;
     std::array<uint8_t, 2> buff {0b00010000, value};
@@ -95,6 +97,7 @@ void ClockGenerator::write_reg(uint32_t data) {
 }
 
 int ClockGenerator::configure(uint32_t cfg_mode, uint32_t clkin_select, const std::array<uint32_t, clock_cfg::num_params>& clk_cfg_) {
+    std::lock_guard lock(clock_cfg::sampling_mutex);
     if (clkin_select > 4) {
         log<ERROR>("Clock generator: Invalid reference clock source\n");
         return -1;

@@ -38,6 +38,17 @@ connect_pins [get_slice_pin [ctl_pin rf_adc_ctl0] 3 3] adc_dac/adc_clkout_dec
 connect_pins [get_slice_pin [ctl_pin adp5071_sync] 0 0] adc_dac/adp5071_sync_en
 connect_pins [get_slice_pin [ctl_pin adp5071_sync] 1 1] adc_dac/adp5071_sync_state
 
+# Both ADC memories share the same sample strobe and write address.
+# Completion toggles on the last valid write to both memories.
+cell koheron:user:address_counter:1.0 address_counter_adc {
+  COUNT_WIDTH [get_memory_addr_width adc0]
+} {
+  clken adc_dac/adc_valid
+  clk adc_dac/adc_clk
+  trig [get_slice_pin [ctl_pin trig] 0 0]
+}
+connect_pins [sts_pin capture_complete] [get_concat_pin [list address_counter_adc/capture_complete [get_constant_pin 0 31]]]
+
 for {set i 0} {$i < 2} {incr i} {
   add_bram adc${i} 1
 
@@ -50,22 +61,13 @@ for {set i 0} {$i < 2} {incr i} {
   connect_pins [get_slice_pin [ctl_pin rf_adc_ctl$i] 20 15] adc_dac/adc${i}_db_delay_tap
   connect_pins [get_slice_pin [ctl_pin rf_adc_ctl$i] 21 21] adc_dac/adc${i}_delay_rst
 
-  # Add a counter for BRAM addressing
-  cell koheron:user:address_counter:1.0 address_counter_adc${i} {
-    COUNT_WIDTH [get_memory_addr_width adc${i}]
-  } {
-    clken adc_dac/adc_valid
-    clk adc_dac/adc_clk
-    trig [get_slice_pin [ctl_pin trig] 0 0]
-  }
-
   connect_cell blk_mem_gen_adc${i} {
-    addrb address_counter_adc${i}/address
+    addrb address_counter_adc/address
     clkb adc_dac/adc_clk
     dinb adc_dac/adc${i}
     enb [get_constant_pin 1 1]
     rstb [get_constant_pin 0 1]
-    web address_counter_adc${i}/wen
+    web address_counter_adc/wen
   }
 }
 
