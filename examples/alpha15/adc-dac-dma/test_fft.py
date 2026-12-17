@@ -30,14 +30,11 @@ driver.select_adc_channel(adc_channel)
 # Run DMA
 
 fs_adc = 15E6
-adc = np.zeros(driver.n)
-
-print("Get ADC{} data ({} points)".format(adc_channel, driver.n))
-driver.start_dma()
-driver.get_adc()
-driver.stop_dma()
-
 n_pts = driver.n // 2
+print("Get ADC{} data ({} points)".format(adc_channel, n_pts))
+driver.stop_dma()
+driver.set_dac_data(np.zeros(driver.capacity_words, dtype=np.uint32))
+driver.capture()
 t_adc = np.arange(n_pts) / fs_adc
 print("Plot first {} points".format(n_pts))
 plt.plot(1E6 * t_adc, driver.adc)
@@ -52,10 +49,7 @@ psd = np.zeros((n_pts // 2 + 1))
 win = np.ones(n_pts)
 
 for i in range(n_avg):
-    driver.start_dma()
-    driver.get_adc()
-    driver.stop_dma()
-    data = driver.adc
+    data = driver.capture()
     noise_lsb_rms = np.std(data)
     data_volts = data * input_span / 2**18
     print("Transition noise = {:.2f} LSBrms, Input noise = {:.2f} uVrms"

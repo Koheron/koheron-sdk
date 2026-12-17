@@ -6,27 +6,30 @@ import math
 import numpy as np
 
 from koheron import command
+from koheron.dac_upload import DacUpload
 
-class AdcDacDma(object):
+class AdcDacDma(DacUpload):
+    capacity_words = 64 * 65536
+
     def __init__(self, client):
-        self.n = 8 * 1024 * 1024
+        self.n = 2 * self.capacity_words
         self.client = client
         self.dac = np.zeros((self.n))
-        self.adc = np.zeros((self.n))
+        self.adc = np.zeros(self.n // 2)
 
     @command()
     def select_adc_channel(self, channel):
         pass
 
     @command()
-    def set_dac_data(self, data):
+    def set_operation(self, operation):
         pass
 
     def set_dac(self, warning=False, reset=False):
         if warning:
             if np.max(np.abs(self.dac)) >= 1:
                 print('WARNING : dac out of bounds')
-        dac_data = np.uint32(np.mod(np.floor(32768 * self.dac) + 32768, 65536) + 32768)
+        dac_data = np.mod(np.floor(32768 * self.dac), 65536).astype(np.uint32)
         self.set_dac_data(dac_data[::2] + 65536 * dac_data[1::2])
 
     @command()
@@ -42,13 +45,28 @@ class AdcDacDma(object):
         return self.client.recv_array(self.n//2, dtype='uint32')
 
     def _to_two_complement(self, data):
-        nbits = 18
+        # The FPGA adder returns a signed 19-bit sum or difference.
+        nbits = 19
         nmax = 2**nbits
         return (np.int32(data % nmax) - nmax/2) % nmax - nmax/2
 
+    @command()
+    def wait_dma(self):
+        return self.client.recv_bool()
+
     def get_adc(self):
+        if not self.wait_dma():
+            raise RuntimeError('DMA transfer failed or timed out')
         data = self.get_adc_data()
         self.adc = self._to_two_complement(data)
+
+    def capture(self):
+        self.start_dma()
+        try:
+            self.get_adc()
+            return self.adc
+        finally:
+            self.stop_dma()
 
     @command(classname='ClockGenerator')
     def set_reference_clock(self, clkin):
