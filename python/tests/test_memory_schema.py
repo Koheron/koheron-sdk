@@ -7,8 +7,8 @@ import tempfile
 import unittest
 
 import yaml
-from koheron.memory_schema import parse_int, parse_range, size_bytes
-from koheron import validate_config
+from koheron_sdk.memory_schema import parse_int, parse_range, size_bytes
+from koheron_sdk import validate_config
 
 SDK = Path(__file__).resolve().parents[2]
 

@@ -1,5 +1,9 @@
 """ALPHA250 DMA waveform geometry."""
-from koheron.dac_upload import DacUpload as _DacUpload
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from koheron_examples.dac_upload import DacUpload as _DacUpload
 
 N_PTS = 64 * 1024
 N_DESC_MAX = 256

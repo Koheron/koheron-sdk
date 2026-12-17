@@ -335,6 +335,9 @@ See [array serialization (#687)](https://github.com/Koheron/koheron-sdk/pull/687
 
 ## Client libraries and shared web code
 
+- The SDK uses the separately maintained [koheron 1.0.0 package](https://pypi.org/project/koheron/1.0.0/).
+  Use Python 3.10 or later and run `make koheron_python` to replace an older
+  SDK installation. The management commands also use this package.
 - Python transport uses complete sends and preallocated receive buffers, with
   explicit handling of closed connections. Type handling includes long-long
   integer declarations and 64-bit unsigned aliases.
@@ -362,7 +365,7 @@ See [array serialization (#687)](https://github.com/Koheron/koheron-sdk/pull/687
   including its licenses. Canvas rendering and draw-time reductions improve
   shared plotting performance while retaining underlying data for exports.
 
-See [Python client code](python/koheron),
+See [Python client code](https://github.com/Koheron/koheron-py),
 [HTTP failure handling (#696)](https://github.com/Koheron/koheron-sdk/pull/696),
 [C++ client](server/client), [TypeScript client](web/koheron.ts) and
 [shared plotting code](web/plotting/README.md).
@@ -513,7 +516,7 @@ See [board definitions](boards),
   ADC samples after the trigger so the first word contains no earlier samples.
 - [ALPHA15 DMA 0.2.0](examples/alpha15/adc-dac-dma/README.md) fixes channel
   selection, full 16 MiB uploads and stale ADC samples at startup. Update
-  the Python package and deploy the complete instrument ZIP together.
+  the example scripts and deploy the complete instrument ZIP together.
 - The ALPHA15 signal analyzer uses the shared FFT workspace for its three-band
   spectrum, reference captures and CSV/PNG exports. [ALPHA15 guide](examples/alpha15/signal-analyzer/README.md)
 - ALPHA15 signal analyzer and [decimator](examples/alpha15/decimator/README.md)
@@ -562,7 +565,7 @@ See [board definitions](boards),
   script against a board. Host test success, a successful build, routed timing
   and hardware operation are separate results.
 
-See [host checks](python/koheron/check.py), [server tests](server/tests),
+See [host checks](python/koheron_sdk/check.py), [server tests](server/tests),
 [board management tests](os/api/tests), [web tests](web/tests) and
 [the CI workflow](.github/workflows/ci.yml). Test results are recorded in
 [release validation](VALIDATION.md).

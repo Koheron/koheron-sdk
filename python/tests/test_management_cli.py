@@ -17,6 +17,7 @@ import zipfile
 from click.testing import CliRunner
 from koheron.cli import cli
 from koheron import management
+from koheron_sdk.deploy import deploy
 
 SDK = Path(__file__).resolve().parents[2]
 
@@ -119,8 +120,10 @@ class ManagementCliTest(unittest.TestCase):
     def execute(self, action='deploy', **kwargs):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            code = management.execute(action, self.host, format='json',
-                                      archive=self.archive, **kwargs)
+            if action == 'deploy':
+                code = deploy(self.host, self.archive, format='json', **kwargs)
+            else:
+                code = management.execute(action, self.host, format='json', **kwargs)
         return code, json.loads(output.getvalue())
 
     def test_deploy_confirms_version_and_readiness_and_returns(self):
@@ -240,10 +243,10 @@ class ManagementCliTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(result['error']['code'], 'invalid_response')
 
-    def test_make_status_and_logs_need_no_cfg_build_or_python_install(self):
+    def test_make_status_and_logs_use_prepared_host_python_without_cfg_or_build(self):
         for action in ('status', 'logs'):
             result = subprocess.run(['make', '--no-print-directory', action, f'HOST={self.host}',
-                                     'FORMAT=json', 'VENV=/nonexistent', 'VIVADO_PATH=/nonexistent'],
+                                     f'HOST_PYTHON={sys.executable}', 'FORMAT=json', 'VENV=/nonexistent', 'VIVADO_PATH=/nonexistent'],
                                     cwd=SDK, text=True, capture_output=True, timeout=5)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue(json.loads(result.stdout)['ok'])
@@ -254,7 +257,7 @@ class ManagementCliTest(unittest.TestCase):
         version.write_text('0.3.0\n')
         manifest.write_text(json.dumps({'board': 'red-pitaya'}))
         result = subprocess.run(['make', '--no-print-directory', 'deploy',
-            'CFG=examples/red-pitaya/fft/stemlab-125-14.mk', f'HOST={self.host}', 'FORMAT=json',
+            'CFG=examples/red-pitaya/fft/stemlab-125-14.mk', f'HOST={self.host}', 'FORMAT=json', f'HOST_PYTHON={sys.executable}',
             f'TMP={self.archive.parent}/cache', f'INSTRUMENT_ZIP={self.archive}',
             f'INSTRUMENT_FILES={version} {manifest}'],
             cwd=SDK, text=True, capture_output=True, timeout=10)
@@ -308,10 +311,10 @@ class ManagementCliTest(unittest.TestCase):
 
     def test_legacy_cli_commands_also_explain_missing_host(self):
         runner = CliRunner()
-        for args in (['devices'], ['commands'], ['run'], ['upload', 'fft.zip']):
+        for args in (['devices'], ['commands'], ['run'], ['upload', str(self.archive)]):
             result = runner.invoke(cli, args, env={'HOST': ''})
             self.assertEqual(result.exit_code, 2, result.output)
-            self.assertIn('Specify --host or set HOST', result.output)
+            self.assertIn('--host', result.output)
 
     def test_human_logs_use_utc_timestamps_and_json_preserves_raw_values(self):
         self.response_override = {'entries': [{'ts': 0, 'msg': 'started'}, {'msg': 'unknown time'}],

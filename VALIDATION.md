@@ -2,9 +2,8 @@
 
 V1.0 is a source release. The [release notes](RELEASE_NOTES.md) compare it
 with V0. The image checksums below identify test builds. Hardware coverage
-varies by board. All changes since the
-[tested source at `f94141b7`](https://github.com/Koheron/koheron-sdk/tree/f94141b776ab37c7dfeaeb88460c37a003a26165)
-are documentation updates.
+varies by board. The original image tests used the in-tree client.
+The Python client retest below used the published package.
 
 | Board | Evidence | Next hardware check |
 | --- | --- | --- |
@@ -86,6 +85,15 @@ and current were not logged, so the cause of the resets remains unconfirmed.
 
 These tests checked acquisition and stability. No known analog stimulus
 was used to verify physical channel mapping or absolute amplitude.
+
+### Python client retest
+
+With `koheron==1.0.0` installed from PyPI, `make status` and `make logs`
+returned the running FFT instrument status and recent logs. The
+[FFT example](examples/alpha250-4/fft/python/fft.py) read 12 distinct,
+finite spectra from each engine at 250 MS/s without changing the selected
+channel or redeploying the instrument. This read-only check covered ADC0
+and ADC2. The four-input tests above used the original client.
 
 ## Hardware tests on earlier builds
 

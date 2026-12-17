@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import struct
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 from koheron import KoheronClient
@@ -59,11 +59,9 @@ def client(checked=True, valid=True, channel=False):
     if channel:
         for function in functions[2:]:
             function['args'] = [dict(name='channel', type='bool')]
-    c.commands = [dict(id=2,**{'class':'AdcDacBram'},functions=functions)]
-    c.devices_idx = {'AdcDacBram':2}
-    c.cmds_idx_list = [None,None,{f['name']:f['id'] for f in functions}]
-    c.cmds_args_list = [None,None,{f['name']:f['args'] for f in functions}]
-    c.cmds_ret_types_list = [None,None,{f['name']:f['ret_type'] for f in functions}]
+    commands = [dict(id=2, **{'class': 'AdcDacBram'}, functions=functions)]
+    with patch.object(c, 'send_command'), patch.object(c, 'recv_json', return_value=commands):
+        c.load_devices()
     c.sock = Socket(valid)
     return c
 

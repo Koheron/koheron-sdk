@@ -32,6 +32,22 @@ Use `./build.sh --list` for other boards.
 See [OS images](os/README.md#flashing-an-existing-image) for installing the
 image. Boot the board and open `http://<board-ip>/` to use FFT.
 
+## Python examples
+
+The examples use the [`koheron` 1.0.0 package](https://pypi.org/project/koheron/1.0.0/)
+on Python 3.10 or later. `make setup` installs the client and example
+dependencies in `.venv`. To install just the Python environment or replace
+the client bundled with an earlier SDK checkout, run
+
+```sh
+make koheron_python
+.venv/bin/python -c "import koheron; print(koheron.__version__, koheron.__file__)"
+```
+
+Use `.venv/bin/python` to run scripts directly. `make test` selects the
+same environment. See the [development guide](docs/development.md#python-client)
+for client-only installation.
+
 ## Working on instruments
 
 `CFG` selects the instrument; its `memory.yml` defines the hardware and software

@@ -1,7 +1,6 @@
 """Host deployment commands against the compiled C++ API and private service fixture."""
 import json
 from contextlib import closing, redirect_stderr
-import importlib.util
 import io
 from pathlib import Path
 import subprocess
@@ -9,10 +8,10 @@ import sys
 import unittest
 from unittest.mock import patch
 
+from koheron import log_stream
 from native_fixture import NativeFixture
 
-MANAGEMENT = Path(__file__).resolve().parents[3] / 'python/koheron/management.py'
-LOG_STREAM = MANAGEMENT.with_name('log_stream.py')
+DEPLOY = Path(__file__).resolve().parents[3] / 'python/koheron_sdk/deploy.py'
 
 
 class NativeSdkTest(NativeFixture):
@@ -22,7 +21,12 @@ class NativeSdkTest(NativeFixture):
         self.start_api()
 
     def command(self, *args):
-        result = subprocess.run([sys.executable, str(MANAGEMENT),
+        if args[0] == 'deploy':
+            command = [sys.executable, str(DEPLOY)]
+            args = args[1:]
+        else:
+            command = [sys.executable, '-m', 'koheron.management']
+        result = subprocess.run([*command,
             '--host', f'127.0.0.1:{self.port}', '--timeout', '5', '--format', 'json', *args],
             text=True, capture_output=True, timeout=8)
         self.assertEqual(result.stderr, '')
@@ -56,9 +60,6 @@ class NativeSdkTest(NativeFixture):
         self.assert_old()
 
     def test_host_log_reader_receives_real_websocket_heartbeats_without_http_polling(self):
-        spec = importlib.util.spec_from_file_location('sdk_log_stream', LOG_STREAM)
-        log_stream = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(log_stream)
         with patch.object(log_stream.requests, 'Session') as session, redirect_stderr(io.StringIO()):
             session.return_value.__enter__.return_value.get.side_effect = AssertionError('Unexpected HTTP fallback')
             with closing(log_stream.log_batches(

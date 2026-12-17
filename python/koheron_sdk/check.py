@@ -20,6 +20,9 @@ else:
 
 
 SUITES = (('python/tests', 'test_*.py'), ('make/tests', 'test_*.py'),
+          ('examples/alpha250/phase-noise-analyzer/tests', 'test_client.py'),
+          ('examples/alpha250-4/phase-noise-analyzer/tests', 'test_client.py'),
+          ('examples/alpha250/dpll/tests', 'test_monitor_client.py'),
           ('os/tests', 'test_*_make.py'),
           ('os/tests', 'test_uboot_i2c.py'),
           ('fpga/tests/build_flow', 'test_*.py'),
@@ -62,7 +65,7 @@ def main(argv=None):
     reporter = Reporter(color=sys.stdout.isatty(), format=args.format)
     for module in HOST_TEST_MODULES:
         if importlib.util.find_spec(module) is None:
-            reporter.err(f'Missing host test dependency: {module}', 'Run make python_requirements and make koheron_python.')
+            reporter.err(f'Missing host test dependency: {module}', 'Run make python_requirements.')
     if not shutil.which('tclsh'):
         reporter.err('Missing host test dependency: tclsh', 'Install Tcl or run make setup.')
     if reporter.errors:
@@ -78,7 +81,7 @@ def main(argv=None):
         configs = [(str(path), None) for path in find_configs(sdk_path)]
         if not configs:
             reporter.err('No example configurations found')
-    validator = sdk_path / 'python/koheron/validate_config.py'
+    validator = sdk_path / 'python/koheron_sdk/validate_config.py'
     for cfg, memory in configs:
         command = [sys.executable, str(validator), '--sdk-path', str(sdk_path), '--cfg', cfg, '--no-color']
         if memory:

@@ -78,7 +78,9 @@ All spectra now contain 16385 bins, spaced by `fs / 32768`.
 
 The browser uses `web/phase-noise/plot.ts` and captured metadata for axes/exports.
 Single-channel Python clients share `koheron.phase_noise.SingleChannelPhaseNoiseAnalyzer`.
-Install the SDK Python package when updating clients. The old batch Welch and
+The [SDK examples](../../../examples/koheron_examples/phase_noise.py) extend
+the 1.0.0 client with checked saves, capture validation and a carrier floor.
+Run `make koheron_python` from the SDK root to install the dependencies. The old batch Welch and
 multirate helpers remain numerical regression references; production analyzers
 use the shared streaming estimator.
 

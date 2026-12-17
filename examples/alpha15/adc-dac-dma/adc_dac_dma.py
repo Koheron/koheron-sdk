@@ -1,12 +1,17 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-import time
 import math
-import numpy as np
+import sys
+import time
+from pathlib import Path
 
+import numpy as np
 from koheron import command
-from koheron.dac_upload import DacUpload
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from koheron_examples.dac_upload import DacUpload
+
 
 class AdcDacDma(DacUpload):
     capacity_words = 64 * 65536
