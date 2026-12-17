@@ -8,7 +8,7 @@ proc create {module_name} {
     create_bd_pin -dir I -from 18  -to 0 offset0
     create_bd_pin -dir I -from 18  -to 0 offset1
     create_bd_pin -dir I -from 18  -to 0 channel_select
-    create_bd_pin -dir O -from 19  -to 0 tdata
+    create_bd_pin -dir O -from 18  -to 0 tdata
     create_bd_pin -dir I -type clk       clk
     create_bd_pin -dir I                 adc_valid
     create_bd_pin -dir O                 tvalid

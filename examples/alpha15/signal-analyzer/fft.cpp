@@ -93,7 +93,7 @@ void FFT::set_fft_window(uint32_t window_id) {
     window_index = window_id;
 }
 
-// Return the PSD in W/Hz
+// Return the PSD in V^2/Hz
 std::array<float, prm::fft_size/2> FFT::read_psd() {
     std::lock_guard<std::mutex> lock(mutex);
     return psd_buffer;

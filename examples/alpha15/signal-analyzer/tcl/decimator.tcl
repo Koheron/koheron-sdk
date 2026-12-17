@@ -37,6 +37,7 @@ proc create {module_name fir_coeffs} {
         m_axis_aclk    ps_clk
     }
 
+    # Preserve the sign of the 19-bit ADC sum or difference on the padded AXI bus.
     cell xilinx.com:ip:cic_compiler:4.0 cic {
         Filter_Type Decimation
         Number_Of_Stages $n_stages
@@ -47,7 +48,7 @@ proc create {module_name fir_coeffs} {
         Differential_Delay $diff_delay
         Input_Sample_Frequency 15
         Clock_Frequency [expr [get_parameter fclk0] / 1000000.]
-        Input_Data_Width [get_parameter adc_width]
+        Input_Data_Width [expr {[get_parameter adc_width] + 1}]
         Quantization Truncation
         Output_Data_Width 32
         Use_Xtreme_DSP_Slice false

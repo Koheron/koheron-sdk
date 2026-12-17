@@ -115,7 +115,9 @@ class FifoSpectralAnalyzer {
     }
 
     void acquire(uint32_t ntps_pts_fifo) {
-        constexpr double nmax = 262144.0; // 2^18
+        // A single ADC spans 2^18 codes. At power-of-two rates, the CIC
+        // maps 19 bits to 32 and the FIR divides by four.
+        constexpr double fifo_counts_per_span = 1u << (18 + 32 - 19 - 2);
 
         fifo.wait_for_data(ntps_pts_fifo, fs);
 
@@ -132,7 +134,7 @@ class FifoSpectralAnalyzer {
         for (uint32_t i = 0; i < ntps_pts_fifo; i++) {
             const auto sample = static_cast<int32_t>(fifo.read());
             if (discard_remaining) { --discard_remaining; continue; }
-            seg_data[seg_cnt] = vrange * sample / nmax / 4096.0;
+            seg_data[seg_cnt] = vrange * sample / fifo_counts_per_span;
             ++seg_cnt;
 
             if (seg_cnt == Cfg::n_pts) {
