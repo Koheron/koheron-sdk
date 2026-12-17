@@ -134,8 +134,41 @@ respectively. The phase-noise `make test` measured 0.00500874 rad² against
 0.005 rad² expected (+0.17%) for 0.1 rad sinusoidal phase modulation at
 6103.515625 Hz. The FFT instrument was restored with both outputs muted.
 
-The eight other presets still need physical checks. The following earlier
-results apply only to their recorded revisions.
+The eight other 2026.2 images in the table still need physical checks.
+
+## ALPHA15 hardware with Vivado/Vitis 2025.1
+
+On 17 December the ALPHA15 booted a separate image built from `f9b6dcf80949`
+on Ubuntu 24.04 with the 2025.1 tools. The SD readback matched the raw image
+SHA-256 `e3392594e708bf4cc85aa0d7ee218991ad9fe6eb9307c47ca5ffc82882c01cea`.
+Ubuntu 26.04.1 and Linux 6.18.40 booted, the root filesystem grew to 59 GiB
+and Ethernet acquired a DHCP lease on reboot.
+
+Signal Analyzer passed eight million-sample DMA captures and 20,535 spectrum
+reads across four concurrent clients in 60 seconds with 114 status checks
+and no service restarts. The first legacy `read_psd` reply was all zeros.
+The snapshot API reported sequence zero while warming up. All three bands
+published finite, nonzero data within about six seconds of activation.
+In a separate BRAM loopback, both channels tracked their assigned tones.
+Two of 1,200 captures fell below 35 dB SINAD near 3 MHz on the 2 V range.
+This remains open.
+
+### DMA 0.2.0 follow-up
+
+The original card image contains DMA 0.1.0. The board received the updated
+instrument ZIP from `1e4b7caca758` over Ethernet. Its SHA-256 was
+`c26b7fe868c9df3dd92c37d250454d54d16b6190f0c823018cd9b3136ec79e98`.
+Setup and hold slack were +0.273 and +0.043 ns with ten bus skew checks.
+The packetizer simulation, C++ driver tests and `make check` passed
+(52 configurations and 188 host tests).
+
+With DAC0 connected to ADC0 and DAC1 to ADC1, the [loopback test](examples/alpha15/adc-dac-dma/README.md)
+checked 128 acknowledged chunks in a 16 MiB upload. ADC0 and ADC1 measured
+about 0.288 and 0.287 Vpp, the difference 0.0013–0.0015 Vpp and the sum
+0.5744–0.5748 Vpp. A further 48 captures of 4,194,304 samples covered both
+ranges, four channel modes and tones near 300 kHz and 1 MHz. Three instrument
+restarts with zeroed playback produced no repeated startup pattern. Signal
+Analyzer was restored and published all three bands.
 
 ## Earlier candidate
 
@@ -230,9 +263,9 @@ apply to their recorded revisions.
 
 The earlier ALPHA15 loopback results came from a draft branch. V1 already
 disables zero-copy sends by default, addressing the temporary reply lifetime
-issue reported there. The current signal analyzer still needs a hardware
-check of its first PSD replies after startup and acquisition across all three
-bands. [ALPHA15 loopback record #681](https://github.com/Koheron/koheron-sdk/pull/681),
+issue reported there. See the [2025.1 hardware results](#alpha15-hardware-with-vivadovitis-20251)
+for the subsequent startup and three-band checks.
+[ALPHA15 loopback record #681](https://github.com/Koheron/koheron-sdk/pull/681),
 [Shared zero-copy fix #688](https://github.com/Koheron/koheron-sdk/pull/688)
 
 ALPHA250-4 needs a fresh boot with the updated DDR initialization and live
