@@ -149,9 +149,32 @@ reads across four concurrent clients in 60 seconds with 114 status checks
 and no service restarts. The first legacy `read_psd` reply was all zeros.
 The snapshot API reported sequence zero while warming up. All three bands
 published finite, nonzero data within about six seconds of activation.
-In a separate BRAM loopback, both channels tracked their assigned tones.
-Two of 1,200 captures fell below 35 dB SINAD near 3 MHz on the 2 V range.
-This remains open.
+In the original BRAM 0.1.0 loopback, two of 1,200 captures fell below
+35 dB SINAD near 3 MHz on the 2 V range.
+
+### BRAM 0.2.0 follow-up
+
+The board received the [BRAM instrument](examples/alpha15/adc-dac-bram/README.md)
+from `b5373f345a9b` over Ethernet. The ZIP SHA-256 was
+`e2ecd311adf54e084edf4adda7a9735ecc47a4706d76382d8bc0e4f1b9df871a`.
+Routed setup and hold slack were +0.082 and +0.042 ns with six bus skew
+checks. XSim passed the completion test at counter width 15. Both ALPHA15
+and ALPHA250 ARM servers built and passed the host driver fixtures.
+`make check` passed 52 configurations and 190 host tests.
+
+With DAC0 connected to ADC0 and DAC1 to ADC1, changing the waveform
+before every capture produced 76 failures in 480 reads on 0.1.0 and zero
+in 480 reads on 0.2.0. The 12-frequency sweep on both channels and ranges
+passed 960 captures including 48 first reads after waveform changes.
+The maximum absolute sine-fit residual was 121.7 codes across 31,457,280
+samples, below the 200-code threshold. Twenty manual-trigger and legacy
+read pairs and 80 checked captures across four concurrent clients passed.
+
+In the repeated 1,200-capture test, no capture fell below 35 dB SINAD.
+Median SINAD at 2.996 MHz remained lower on the 2.048 V range (47.7 and
+48.2 dB) than on the 8.192 V range (59.1 dB on both channels). These
+measurements include the DAC and analog loopback. Both DAC waveforms were
+cleared and Signal Analyzer was restored.
 
 ### DMA 0.2.0 follow-up
 
