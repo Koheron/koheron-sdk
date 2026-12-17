@@ -5,11 +5,9 @@ set_property CONFIG_VOLTAGE 2.5 [current_design]
 set_property BITSTREAM.CONFIG.UNUSEDPIN PULLNONE [current_design]
 set_property BITSTREAM.CONFIG.OVERTEMPPOWERDOWN ENABLE [current_design]
 
-# set_property IODELAY_GROUP adc_iodelay_grp [get_cells system_i/adc_dac/selectio_adc_d*_*/inst/pins[0].idelaye2_bus]
-# set_property IODELAY_GROUP adc_iodelay_grp [get_cells system_i/adc_dac/selectio_adc_d*_*/inst/pins[0].delayctrl]
-
-set_property IODELAY_GROUP IO_DLY1 [get_cells *idelayctrl*]
-set_property IODELAY_GROUP IO_DLY1 [get_cells -hier *idelaye2*]
+# Keep the ADC input delays and their shared calibration controller together.
+set_property IODELAY_GROUP IO_DLY1 [get_cells -hierarchical -filter {NAME =~ */adc_dac/* && REF_NAME == IDELAYCTRL}]
+set_property IODELAY_GROUP IO_DLY1 [get_cells -hierarchical -filter {NAME =~ */adc_dac/* && REF_NAME == IDELAYE2}]
 
 # ----------------------------------------------------------------------------------
 # RF ADC0 (Bank 34)
