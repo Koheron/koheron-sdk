@@ -10,7 +10,7 @@ class SignalAnalyzer:
         self.client = client
 
     def _to_two_complement(self, data):
-        nbits = 18
+        nbits = 19  # Signed sum or difference of two 18-bit ADCs
         nmax = 2**nbits
         return (np.int32(data % nmax) - nmax/2) % nmax - nmax/2
 

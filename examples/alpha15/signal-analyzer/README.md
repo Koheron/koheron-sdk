@@ -91,3 +91,20 @@ and multiband acquisition adapters remain local. CI builds this interface and
 runs both the browser suite and sanitized C++ acquisition checks.
 These are host checks; numerical calibration, board acquisition and FPGA timing
 need separate hardware/build validation.
+
+## Filter simulation
+
+With Vivado on the path, generate the project and run the XSim regression
+from the repository root.
+
+```sh
+make xpr CFG=examples/alpha15/signal-analyzer/config.mk
+bash examples/alpha15/signal-analyzer/tests/run-headroom.sh
+```
+
+The test drives the generated CIC at both rates with single-channel and
+combined ADC codes and checks the FIR gain independently. Sums and differences
+need 19 signed bits. One extra sign bit protects the negative rail against CIC
+truncation. The CIC expands 20 bits to 32 bits and the FIR divides by
+four, so one 18-bit ADC span corresponds to 2^28 FIFO counts. Deploy the FPGA
+and server together to keep voltage readings consistent.
