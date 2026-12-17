@@ -2,12 +2,16 @@
 #define __ALPHA15_DRIVERS_CLOCK_GENERATOR_HPP__
 
 #include <array>
+#include <mutex>
 #include <string_view>
 #include <cstdint>
 
 using namespace std::string_view_literals;
 
 namespace clock_cfg {
+    // configure() can call phase_shift() while holding this lock.
+    inline std::recursive_mutex sampling_mutex;
+
     // Input clock selection
     constexpr uint32_t EXT_CLOCK = 0;
     constexpr uint32_t FPGA_CLOCK = 1;

@@ -24,6 +24,7 @@ memory:
     - mmcm_sts
     - adc[n_adc]
     - digital_inputs_b35_p
+    - capture_complete
   - name: ps_status
     offset: 0x5400_0000
     range: 4K
