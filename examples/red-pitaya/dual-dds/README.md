@@ -1,41 +1,16 @@
 # Red Pitaya dual sine generator
 
-Generate a separate sine wave on each output. Each direct digital synthesizer
-(DDS) advances its phase by a programmable amount on every clock cycle, which
-sets the output frequency.
+Generates a sine wave on each output. Two direct digital synthesizers
+share a 125 MHz clock and have independent 48-bit phase increments.
 
-## Before you start
+Web interface at `http://<board-ip>/`.
 
-Use a [V1 image](../../../os/README.md#flashing-an-existing-image) for the original STEMlab 125-14.
+Original STEMlab 125-14 only.
 
-Connect OUT1 to oscilloscope channel 1 and OUT2 to channel 2. Use the same
-attenuation on both channels and stay below the scope’s input limit.
-
-## Deploy the instrument
-
-From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
+## Deploy from source
 
 ```sh
 make deploy CFG=examples/red-pitaya/dual-dds/stemlab-125-14.mk HOST=192.168.1.100
 ```
 
-## Compare the outputs
-
-Open `http://<board-ip>/` in a browser.
-
-1. Set the first frequency to 1 MHz and the second to 2 MHz.
-2. Compare the periods on an oscilloscope. Two cycles on OUT2 should fit into
-   one cycle on OUT1.
-3. Set both frequencies to 1 MHz and compare the periods again.
-
-## Watch the phase drift
-
-Trigger the oscilloscope on OUT1. Leave OUT1 at 1 MHz and set OUT2 to
-1,000,001 Hz. The second trace should move through one complete cycle
-relative to the first each second. The drift rate is the difference
-between the frequencies.
-
-## Reference
-
-- [FPGA design](block_design.tcl)
-- [Configuration](stemlab-125-14.mk)
+[FPGA](block_design.tcl) · [Configuration](stemlab-125-14.mk)

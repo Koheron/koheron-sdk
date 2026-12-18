@@ -3,14 +3,14 @@
 The [V1.0 image](../README.md#v10-sd-images) starts in FFT. Open
 `http://<board-ip>/koheron/` to run any of the other installed instruments.
 
-## On the SD card
+## Installed instruments
 
-| Instrument | First experiment |
+| Instrument | Function |
 | --- | --- |
-| [FFT](fft/) | Move a tone and compare it with a saved spectrum. |
-| [Phase-noise analyzer](phase-noise-analyzer/) | Find a 1 kHz modulation on a 10 MHz carrier. |
-| [ADC/DAC BRAM](adc-dac-bram/) | Check both channels with distinct tones at two sample rates. |
-| [ADC/DAC DMA](adc-dac-dma/) | Measure whether playback and capture align across 300 starts. |
+| [FFT](fft/) | 8,192-point spectrum analyzer and two signal generators |
+| [Phase noise](phase-noise-analyzer/) | Phase fluctuations versus frequency offset |
+| [BRAM](adc-dac-bram/) | 65,536 samples per input |
+| [DMA](adc-dac-dma/) | Waveform playback and capture in board RAM |
 
 ## Other instruments to build
 

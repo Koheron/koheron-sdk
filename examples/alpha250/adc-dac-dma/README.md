@@ -1,58 +1,25 @@
 # ALPHA250 ADC/DAC with DMA
 
-Stream a waveform from board memory to the DACs and record a selected ADC
-back into memory. Direct memory access (DMA) lets you use longer waveforms
-than [block RAM](../adc-dac-bram/). This experiment measures how consistently
-the ADC record lines up with playback after each restart.
+Plays a waveform from board RAM and records one ADC at a time. Direct memory
+access (DMA) transfers samples between RAM and the converters. The DAC and
+ADC buffers each occupy 64 MiB.
 
-## Before you start
+On the V1 image, run `adc-dac-dma` from `http://<board-ip>/koheron/`.
 
-Use the [ALPHA250 V1.0 image](../../README.md#v10-sd-images).
-Open `http://<board-ip>/koheron/` and click **Run** next to
-`adc-dac-dma` under **Installed instruments**.
+## Deploy from source
 
-Connect DAC0 to ADC0 and DAC1 to ADC1. The check drives both outputs. Disconnect
-other equipment from the outputs before running it.
+```sh
+make deploy CFG=examples/alpha250/adc-dac-dma/config.mk HOST=192.168.1.100
+```
 
-[Check DMA memory](../../README.md#dma-memory) on older or custom images.
+## Alignment test
 
-## Check the loopback
-
-The script plays a low-level pseudorandom waveform and compares its delay across
-300 starts per input. Look for a repeatable delay across all five windows. The
-script ends by playing zeros.
-
-Replace `192.168.1.100` with your board’s IP.
+Connect DAC0 to ADC0 and DAC1 to ADC1. The script drives both outputs and
+checks for a constant delay across 300 starts per input.
 
 ```sh
 make koheron_python
 HOST=192.168.1.100 .venv/bin/python3 examples/alpha250/adc-dac-dma/validate_alignment.py
 ```
 
-## Read the delay histogram
-
-Each key is a delay in samples. Its value counts how many captures had that
-delay. For example, `{24: 300}` means all 300 captures aligned at sample 24.
-The exact delay depends on the signal path. Each input should have **one key**
-with count 300.
-
-- **Weak correlation** means the expected pattern was hard to find. Check
-  that the cables connect each output to its matching input.
-- **Delay changed within a capture** means the five parts of one record
-  disagree. A constant cable delay would shift all five together.
-- **Delay changed between captures** means separate starts produced different
-  alignments. Keep the two printed histograms when reporting the issue.
-
-## Build from source
-
-Deploy local changes from the [SDK root](../../../README.md#requirements).
-
-```sh
-make deploy CFG=examples/alpha250/adc-dac-dma/config.mk HOST=192.168.1.100
-```
-
-## Reference
-
-- [Design and usage details](DESIGN.md)
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+[Design](DESIGN.md) · [FPGA](block_design.tcl) · [Configuration](config.mk) · [DMA memory](../../README.md#dma-memory)

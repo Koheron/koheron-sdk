@@ -1,34 +1,20 @@
 # Kria KR260 startup test
 
-Check that a standalone C++ instrument can load a bitstream, map memory and
-report readiness. This is a starting point for a custom application that does
-not need the RPC server.
+Standalone C++ instrument without an RPC server. After loading the bitstream
+and mapping memory, [main.cpp](main.cpp) logs `Server alive` once a second.
 
-## Before you start
+Starts by default on the V1 image.
 
-Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board.
-This instrument starts automatically with the default image.
-
-## Check the heartbeat
-
-Read a snapshot of the instrument log. The [program](main.cpp) writes `Server alive` once a second after initialization. This confirms that the main loop
-runs. It does not test the PMOD serial ports.
-
-Replace `192.168.1.100` with your board’s IP.
-
-```sh
-make logs HOST=192.168.1.100
-```
-
-## Build from source
-
-Deploy local changes from the [SDK root](../../../README.md#requirements).
+## Deploy from source
 
 ```sh
 make deploy CFG=examples/kria-kr260/test/config.mk HOST=192.168.1.100
 ```
 
-## Reference
+## Read the log
 
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+```sh
+make logs HOST=192.168.1.100
+```
+
+[FPGA](block_design.tcl) · [Configuration](config.mk)

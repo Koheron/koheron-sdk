@@ -1,55 +1,26 @@
 # Red Pitaya phase-noise analyzer
 
-Measure phase noise on one input at a time. A digital oscillator follows
-the carrier frequency so the display can show much slower phase changes.
-Use the built-in generator to check the scale with a known modulation.
+Measures phase noise on one input at a time. Each input has its own local
+oscillator. The two outputs can generate phase-modulated test signals.
 
-## Before you start
+On the V1 image, run `phase-noise-analyzer` from `http://<board-ip>/koheron/`. Web interface at `http://<board-ip>/`.
 
-Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board.
-Open `http://<board-ip>/koheron/` and click **Run** next to
-`phase-noise-analyzer` under **Installed instruments**.
+[Gen 2 selectors](../../README.md#red-pitaya) are also available.
 
-The build command targets the original STEMlab 125-14. For Gen 2, use the
-[selector for your model](../../README.md#red-pitaya).
+## Deploy from source
 
-[Check DMA memory](../../README.md#dma-memory) on older or custom images.
+```sh
+make deploy CFG=examples/red-pitaya/phase-noise-analyzer/stemlab-125-14.mk HOST=192.168.1.100
+```
 
-## Check the scale with one cable
+## Loopback test
 
-Set IN1 to LV. The test drives OUT1 at half digital scale. Verify that the
-voltage across your load fits the LV range before connecting OUT1 to IN1.
-The [loopback test](test.py) drives the first output and restores the previous
-settings afterwards. Check that the output is muted before disconnecting it.
-
-Replace `192.168.1.100` with your board’s IP.
+Connect OUT1 to IN1 (LV). The test applies 0.1 rad peak sinusoidal phase
+modulation and checks the integrated phase power against 0.005 rad² (±5%).
 
 ```sh
 make koheron_python
 HOST=192.168.1.100 .venv/bin/python3 examples/red-pitaya/phase-noise-analyzer/test.py
 ```
 
-The test compares an unmodulated carrier with sinusoidal phase modulation of
-0.1 rad peak. The expected mean square phase is **0.005 rad²** because the
-mean of a squared sine is one half. The test integrates the modulation line
-and checks agreement within 5%. A single spectrum bin is a density, so its
-height alone does not give this value.
-
-For an external source, open `http://<board-ip>/`, select the connected input
-and set its local oscillator to the carrier frequency. Read the horizontal
-axis as offset from that frequency.
-
-## Build from source
-
-Deploy local changes from the [SDK root](../../../README.md#requirements).
-
-```sh
-make deploy CFG=examples/red-pitaya/phase-noise-analyzer/stemlab-125-14.mk HOST=192.168.1.100
-```
-
-## Reference
-
-- [Design and usage details](DESIGN.md)
-- [Test procedures and results](TESTING.md)
-- [FPGA design](block_design.tcl)
-- [Configuration](stemlab-125-14.mk)
+[Design](DESIGN.md) · [Validation](TESTING.md) · [FPGA](block_design.tcl) · [Configuration](stemlab-125-14.mk) · [DMA memory](../../README.md#dma-memory)

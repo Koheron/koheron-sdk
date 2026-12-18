@@ -1,26 +1,21 @@
 # ALPHA15 ADC/DAC with block RAM
 
-Capture both inputs for **2.18 ms** at 15 MS/s. On-chip block RAM (BRAM)
-holds 32,768 samples per channel. Use it for short events or for checking
-how a generated waveform returns through the analog inputs. For longer records
-use [DMA](../adc-dac-dma/).
+Plays two DAC waveforms and captures both ADCs in FPGA block RAM.
+Each input holds 32,768 samples at 15 MS/s (2.18 ms). Each
+`get_adc(channel)` call triggers a new acquisition.
 
-## Before you start
+On the V1 image, run `adc-dac-bram` from `http://<board-ip>/koheron/`.
 
-Use the [ALPHA15 V1.0 image](../../README.md#v10-sd-images).
-Open `http://<board-ip>/koheron/` and click **Run** next to
-`adc-dac-bram` under **Installed instruments**.
+## Deploy from source
 
-Connect DAC0 to ADC0 and DAC1 to ADC1. The check drives both outputs. Disconnect
-other equipment from the outputs before running it.
+```sh
+make deploy CFG=examples/alpha15/adc-dac-bram/config.mk HOST=192.168.1.100
+```
 
-## Check both channels
+## Loopback test
 
-The script tests 12 tones on both inputs at 2.048 V and 8.192 V.
-
-Each `get_adc(channel)` call starts a new capture, even when switching channels.
-
-Replace `192.168.1.100` with your board’s IP.
+Connect DAC0 to ADC0 and DAC1 to ADC1. The script drives both outputs
+and saves residual outlier counts in `tmp/tests/alpha15-bram/results.json`.
 
 ```sh
 make koheron_python
@@ -29,27 +24,4 @@ HOST=192.168.1.100 LOOPBACK_OUTPUT=tmp/tests/alpha15-bram \
   .venv/bin/python3 examples/alpha15/adc-dac-bram/validate_loopback.py
 ```
 
-## Check the result
-
-Look for `0 residual outliers` on the last line. The script fits a sine wave
-to the data and counts samples too far from the fit. It uses different tones
-on the two outputs, so swapping the cables can fail the test even when both
-inputs show clean sine waves.
-
-The [script](validate_loopback.py) saves `results.json` and selected NumPy
-captures in `tmp/tests/alpha15-bram/`. To shorten the first run, add
-`LOOPBACK_REPEATS=1` before `HOST=...`. The default is 20 reads per tone.
-
-## Build from source
-
-Deploy local changes from the [SDK root](../../../README.md#requirements).
-
-```sh
-make deploy CFG=examples/alpha15/adc-dac-bram/config.mk HOST=192.168.1.100
-```
-
-## Reference
-
-- [Design and usage details](DESIGN.md)
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+[Design](DESIGN.md) · [FPGA](block_design.tcl) · [Configuration](config.mk)

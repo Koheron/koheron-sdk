@@ -1,43 +1,20 @@
 # ZedBoard LED blinker
 
-Control the board LEDs from Python. This is a simple way to check that the
-board, network connection and instrument server work together before connecting
-external equipment.
+Controls eight LEDs from Python. Each bit of `set_leds(value)` sets one LED.
+The [example](test.py) writes values 0 through 254 at 10 ms intervals.
 
-## Before you start
+Starts by default on the V1 image.
 
-Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board.
-This instrument starts automatically with the default image.
-
-No external wiring is needed.
-
-## Run the LED counter
-
-The script prints `42` from the server and then writes increasing values to the
-LEDs. Watch for the binary counting pattern. The lower bits change fastest.
-
-Replace `192.168.1.100` with your board’s IP.
-
-```sh
-make test CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
-```
-
-## Build from source
-
-Deploy local changes from the [SDK root](../../../README.md#requirements).
+## Deploy from source
 
 ```sh
 make deploy CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
 ```
 
-## Slow down the counter
+## Run the counter
 
-The [script](test.py) changes the LED pattern every 10 ms. If the lowest
-bits look continuously lit, change `time.sleep(0.01)` to `time.sleep(0.1)`
-and run the same command again. Only the Python client changes, so you can
-leave the FPGA running.
+```sh
+make test CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
+```
 
-## Reference
-
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+[FPGA](block_design.tcl) · [Configuration](config.mk)

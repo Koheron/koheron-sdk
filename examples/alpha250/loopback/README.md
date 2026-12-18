@@ -1,42 +1,19 @@
 # ALPHA250 minimal instrument
 
-Start a new instrument from the board’s standard ADC, clock and register setup.
-The example shows where to wire a digital signal path in the FPGA.
+Minimal FPGA design with ADC status registers and board drivers.
+Both ADC-to-DAC routes are commented out in [block_design.tcl](block_design.tcl).
+For cable testing, use [ADC/DAC BRAM](../adc-dac-bram/).
 
-## Before you start
-
-Boot the [V1 image](../../README.md#v10-sd-images) for your board.
-
-Leave the outputs disconnected from other equipment while experimenting. This
-example provides a starting design without a measurement interface.
-
-## Trace one input before building
-
-1. Open [block_design.tcl](block_design.tcl). It loads the board’s
-   [starting point](../../../boards/alpha250/starting_point.tcl), which
-   connects the ADCs to status registers.
-2. Find `adc[n_adc]` in [memory.yml](memory.yml). It defines one register
-   per input. The two ADC-to-DAC routes in the block design are commented
-   out, so the stock bitstream does **not** echo the input.
-3. Validate the configuration from the SDK root. This step needs no board.
-
-```sh
-make validate CFG=examples/alpha250/loopback/config.mk
-```
-
-To test an actual cable with the unmodified SDK, use the
-[ADC/DAC BRAM example](../adc-dac-bram/).
-
-## Deploy a modified design
-
-After reviewing the signal routing, build and install your version on a
-V1 board. Substitute its IP address.
+## Deploy from source
 
 ```sh
 make deploy CFG=examples/alpha250/loopback/config.mk HOST=192.168.1.100
 ```
 
-## Reference
+## Validate without hardware
 
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+```sh
+make validate CFG=examples/alpha250/loopback/config.mk
+```
+
+[FPGA](block_design.tcl) · [Configuration](config.mk)

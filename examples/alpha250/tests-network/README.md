@@ -1,47 +1,20 @@
 # ALPHA250 network throughput
 
-Measure how quickly a Python client can download data from the board. The
-benchmark requests vectors of increasing size, so you can see when per-request
-overhead stops dominating transfer time.
+Measures TCP throughput from the board to Python. The benchmark times five
+64 MiB ADC transfers, then requests vectors from 100 bytes to 128 MiB and
+plots median throughput in MiB/s against payload size.
 
-## Before you start
-
-Boot the [V1 image](../../README.md#v10-sd-images) for your board.
-
-No analog connections are needed. The test generates network traffic and opens a
-Matplotlib window.
-
-## Deploy the instrument
-
-From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
+## Deploy from source
 
 ```sh
 make deploy CFG=examples/alpha250/tests-network/config.mk HOST=192.168.1.100
 ```
 
-## Measure throughput
-
-Run the benchmark over a wired network. It prints median transfer rates in MiB/s
-and plots them against payload size. Compare the large transfers with the
-smaller requests to choose a block size for your application.
+## Benchmark
 
 ```sh
 make koheron_python
 HOST=192.168.1.100 .venv/bin/python3 examples/alpha250/tests-network/test_throughput.py
 ```
 
-## Choose a transfer size
-
-The first five `recv_only` lines time a fixed 64 MiB ADC transfer. The
-second test requests vectors from 100 bytes to 128 MiB. On the plot, follow
-the median curve from left to right. The smallest block near the plateau
-usually gives a good starting point for streaming.
-
-For example, at 100 MiB/s a 1 MiB block takes about 10 ms to transfer.
-Doubling the block size at the same rate doubles the wait for a complete
-block. This measures delivery to Python, independently of the ADC clock.
-
-## Reference
-
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+[FPGA](block_design.tcl) · [Configuration](config.mk)

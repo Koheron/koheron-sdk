@@ -13,12 +13,6 @@
 | What happened at a particular instant? | Block RAM (BRAM) | A short record of individual samples |
 | How does a signal evolve over a longer interval? | Direct memory access (DMA) | A longer record in board RAM |
 
-For example, a 10 MHz carrier with 1 kHz phase modulation can produce sidebands
-at 9.999 and 10.001 MHz. The ALPHA250 FFT at 250 MS/s has bins about 30.5 kHz
-apart, so those lines fall too close together to resolve. The
-[phase-noise analyzer](alpha250/phase-noise-analyzer/) removes the carrier
-and shows the modulation at **1 kHz offset**.
-
 ## Start an instrument
 
 1. Boot a V1 image. Boards ship with V0. If you need an image, see the
@@ -64,8 +58,7 @@ the [memory reserved at boot](../os/tests/dma-reservation/README.md).
 
 ## ALPHA15
 
-For a quick look at a signal, start with the [signal analyzer](alpha15/signal-analyzer/).
-For raw data, choose by duration.
+Use the [signal analyzer](alpha15/signal-analyzer/) for spectra. For raw data, choose by duration.
 
 | Instrument | At 15 MS/s | Inputs |
 | --- | --- | --- |
@@ -77,8 +70,6 @@ For raw data, choose by duration.
 - [Voltage-controlled oscillator](alpha15/vco/) — Convert changes in input voltage into changes in output frequency.
 
 ## ALPHA250
-
-[Choose by experiment](alpha250/) or use the links below.
 
 | Task | Instruments |
 | --- | --- |
