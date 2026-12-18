@@ -1,9 +1,9 @@
 # ALPHA15 signal analyzer
 
-View the frequency content of an input signal in real time. The FPGA computes a
-fast Fourier transform (FFT) of successive blocks of samples. A steady tone
-appears as a peak. Smaller peaks at multiples of its frequency can reveal
-distortion.
+Find a tone on either input, then see how much of it the two inputs share.
+The analyzer combines two filtered, lower-rate measurements with a fast
+Fourier transform (FFT) of the 15 MS/s stream. This lets you inspect slow
+drift and higher-frequency tones on the same plot.
 
 ## Before you start
 
@@ -13,18 +13,27 @@ This instrument starts automatically on first boot.
 Choose an input range that covers the signal. To compare two inputs, select
 their difference or sum and use matching ranges.
 
-## Find a tone
+## See a shared tone cancel
 
-Open `http://<board-ip>/` in a browser.
+Use an external source. The signal analyzer has no built-in RF generator.
+With a single cable you can stop after step 2.
 
-1. Select ADC 0 and start acquisition.
-2. Apply a 1 MHz sine wave to ADC0. Look for a peak near 1 MHz.
-3. Change the tone to 2 MHz. The peak should move with it.
-4. Capture a reference before changing the level to compare the two spectra.
+1. Feed a 1 MHz sine wave into ADC0. Open `http://<board-ip>/` and select ADC 0.
+2. Find the peak near 1 MHz and capture a reference. Move the tone to 2 MHz.
+   The reference should stay at 1 MHz.
+3. Split the source into ADC0 and ADC1 with equal-length cables. Use matching
+   input ranges. Check that the peak has a similar height on each input.
+4. Select the difference. The shared peak should fall. Select the sum and it
+   should rise. If cancellation is poor, compare the two levels and cable delays.
 
-## Optional source build
+For a tone, select **dBV**. To compare broadband noise across frequency bands,
+use **nV/√Hz**. The low-frequency part takes longer to refresh.
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+For a trace of samples over time, use [block RAM](../adc-dac-bram/) instead.
+
+## Build from source
+
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha15/signal-analyzer/config.mk HOST=192.168.1.100

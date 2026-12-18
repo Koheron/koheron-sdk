@@ -29,6 +29,13 @@ LEDs. Watch for the binary counting pattern. The lower bits change fastest.
 make test CFG=examples/red-pitaya/led-blinker/stemlab-125-14.mk HOST=192.168.1.100
 ```
 
+## Slow down the counter
+
+The [script](test.py) changes the LED pattern every 10 ms. If the lowest
+bits look continuously lit, change `time.sleep(0.01)` to `time.sleep(0.1)`
+and run the same command again. Only the Python client changes, so you can
+leave the FPGA running.
+
 ## Reference
 
 - [Minimal instrument walkthrough](https://www.koheron.com/software-development-kit/documentation/examples/minimal-instrument)

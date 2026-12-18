@@ -33,6 +33,13 @@ make koheron_python
 .venv/bin/python3 examples/red-pitaya/bist/client.py --host 192.168.1.100 --no-reboot --analog-mask 0
 ```
 
+## Read the report
+
+Start with `tmp/bist-results/report.json`. Check the run state and the
+individual metrics before comparing speeds. A completed run can still
+contain a failed check. To include a cable loopback, follow the
+[analog mask instructions](DESIGN.md#build-and-run) for the connected inputs.
+
 ## Reference
 
 - [Design and usage details](DESIGN.md)

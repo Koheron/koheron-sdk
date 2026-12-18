@@ -30,6 +30,17 @@ are muted.
 make test CFG=examples/red-pitaya/adc-dac-bram/stemlab-125-14.mk HOST=192.168.1.100
 ```
 
+## Read the time axis
+
+Each trace contains **16,384 samples** at **125 MS/s**, or 131.072 µs.
+The script generates ten periods per buffer. Zoom in on the two traces.
+Compare the rising zero crossings on the two traces. A quarter period
+corresponds to about **3.28 µs**. Cable delays can shift the measured gap.
+
+If the peaks look flat, check the input ranges. The script sets `amp_mod`
+to 0.99, close to full scale. Reduce it in [test.py](test.py) before repeating
+the measurement.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

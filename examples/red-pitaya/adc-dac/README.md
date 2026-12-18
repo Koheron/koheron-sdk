@@ -26,6 +26,13 @@ between readings.
 make test CFG=examples/red-pitaya/adc-dac/stemlab-125-14.mk HOST=192.168.1.100
 ```
 
+## When to capture a waveform
+
+These are two instantaneous readings. Calling the script repeatedly includes
+network and software delays between readings. For evenly spaced samples of a
+changing signal, use [waveform loopback](../adc-dac-bram/) or the
+[decimator](../decimator/).
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

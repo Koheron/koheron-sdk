@@ -10,7 +10,7 @@ Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
 board. The command below targets the original STEMlab 125-14.
 
 This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-On older images with a reusable CMA pool, update the boot image first. Check the device and receiver limits. The
+If you use an older image with a reusable CMA pool, update the boot image first. Check the device and receiver limits. The
 level in dBFS describes digital amplitude, not calibrated power.
 
 ## Deploy the instrument
@@ -23,15 +23,23 @@ make deploy CFG=examples/red-pitaya/vector-network-analyzer/stemlab-125-14.mk HO
 
 ## Measure a filter
 
-Open `http://<board-ip>/` in a browser.
+Open `http://<board-ip>/` and start at a low source level. Use the same
+cables for both measurements.
 
-1. Set a low source level. Connect OUT1 directly to IN1 with the measurement
-   cables.
-2. Select **Record thru** and then **Acquire thru**. This records the cables and
-   converters as the baseline.
-3. Insert the filter without changing cables or settings. Select **Run sweep**.
-4. Compare the passband and stopband on the magnitude plot. Use the phase and
-   group delay plots to examine timing.
+| Step | Connections | Action |
+| --- | --- | --- |
+| 1. Calibrate | OUT1 → cable → IN1 | **Record thru** then **Acquire thru** |
+| 2. Check | Leave the cable in place | **Run sweep** |
+| 3. Measure | OUT1 → filter → IN1 | **Run sweep** again |
+
+The direct connection should read close to **0 dB** and **0°** after
+calibration. If it does not, repeat the thru measurement before inserting
+the filter. Recalibrate whenever you change the cables or sweep settings.
+
+For a low-pass filter, find the flat part of the passband and place a marker
+where the response first falls 3 dB below that level. This gives an estimate
+of the cutoff frequency. Phase becomes unreliable where the transmitted
+signal falls into the noise.
 
 ## Reference
 

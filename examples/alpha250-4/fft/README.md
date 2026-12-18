@@ -1,9 +1,8 @@
 # ALPHA250-4 FFT spectrum analyzer
 
-View the frequency content of an input signal in real time. The FPGA computes a
-fast Fourier transform (FFT) of successive blocks of samples. A steady tone
-appears as a peak. Smaller peaks at multiples of its frequency can reveal
-distortion.
+Compare signal levels at four points in a circuit. Each trace shows the
+spectrum of one input. A reference holds the first trace on screen while
+you inspect another input. This works best with a steady, repeatable signal.
 
 ## Before you start
 
@@ -13,18 +12,27 @@ This instrument starts automatically on first boot.
 Use an external source within the input ratings. This board has four RF inputs
 and no RF signal generator.
 
-## Find a tone
+## Compare two paths
 
-Open `http://<board-ip>/` in a browser.
+1. Split a steady sine wave, for example 10 MHz, between IN0 and IN2. Use
+   matched cables and keep both inputs within their ratings.
+2. Open `http://<board-ip>/`, select **ADC 0** and capture a reference.
+3. Select **ADC 2**. The two peaks should be at the same frequency. A height
+   difference indicates a level difference between the two paths.
+4. Swap the cables at the board. If the lower peak follows the cable, check
+   the source, splitter and cables before investigating the ADC.
 
-1. Select ADC 0 and start acquisition.
-2. Apply a 1 MHz sine wave to IN0. Look for a peak near 1 MHz.
-3. Change the tone to 2 MHz. The peak should move with it.
-4. Capture a reference before changing the level to compare the two spectra.
+| Input buttons | Converter |
+| --- | --- |
+| ADC 0 and ADC 1 | First pair |
+| ADC 2 and ADC 3 | Second pair |
 
-## Optional source build
+The traces were acquired at different times. To compare a single pulse across
+all four inputs, use [four-channel BRAM](../adc-bram/).
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+## Build from source
+
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250-4/fft/config.mk HOST=192.168.1.100

@@ -22,6 +22,13 @@ With the ADC input near zero, the output is near 10 MHz. The output keeps
 running after the script exits. This is a usage example, not an automated
 measurement test.
 
+## Check the sensitivity
+
+Measure the frequency change for a small input step with gain 4. In
+[test.py](test.py), change the second argument of `set_vco_gain(0, 4)`
+to 5 and repeat the same step. The frequency change should be about half
+as large. The setting counts bit shifts, so **larger numbers reduce sensitivity**.
+
 ## Controls
 
 - `set_dds_freq(channel, freq_hz)` sets the carrier offset from 0 to 125 MHz.

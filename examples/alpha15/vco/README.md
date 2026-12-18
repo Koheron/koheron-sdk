@@ -31,6 +31,14 @@ change.
 make test CFG=examples/alpha15/vco/config.mk HOST=192.168.1.100
 ```
 
+## Separate offset from sensitivity
+
+Hold the control input near zero and measure the output frequency. Now apply
+a small input step and record the frequency change. In [test.py](test.py),
+change `gain = 4` to `gain = 5` and repeat. Each extra right shift halves
+the input’s contribution to the oscillator frequency. The programmed offset
+stays at 10 MHz.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

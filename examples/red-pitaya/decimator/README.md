@@ -30,6 +30,13 @@ make test CFG=examples/red-pitaya/decimator/stemlab-125-14.mk HOST=192.168.1.100
 Read [how the CIC filter
 works](https://www.koheron.com/blog/2016/10/03/decimator-cic-filter).
 
+## Read the sample axis
+
+The two filters divide 125 MS/s by 256 and then by 2. Each output sample
+therefore spans **4.096 µs**. A block of 8,192 samples covers about 33.6 ms.
+Try a 1 kHz input. You should see about 34 periods across the plot.
+The number printed in the terminal is the FIFO occupancy, not the frequency.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

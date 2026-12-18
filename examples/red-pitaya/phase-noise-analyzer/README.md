@@ -1,38 +1,47 @@
 # Red Pitaya phase-noise analyzer
 
-Measure how phase fluctuations are distributed around a carrier. The analyzer
-mixes each input with a local oscillator, extracts phase and estimates its
-spectrum. The horizontal axis shows frequency offset from the carrier. Use it to
-compare oscillators or spot periodic modulation.
+Measure phase noise on one input at a time. A digital oscillator follows
+the carrier frequency so the display can show much slower phase changes.
+Use the built-in generator to check the scale with a known modulation.
 
 ## Before you start
 
 Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board.
 Open `http://<board-ip>/koheron/` and click **Run** next to
- `phase-noise-analyzer` under **Installed instruments**.
+`phase-noise-analyzer` under **Installed instruments**.
 
 The build command targets the original STEMlab 125-14. For Gen 2, use the
 [selector for your model](../../README.md#red-pitaya).
 
 This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-On older images with a reusable CMA pool, update the boot image first.
-Use a stable source within the board’s input limits.
+If you use an older image with a reusable CMA pool, update the boot image first.
 
-## Measure a steady carrier
+## Check the scale with one cable
 
-Open `http://<board-ip>/` in a browser.
+Set IN1 to the LV range. Check the output level and connect OUT1 to IN1.
+The [loopback test](test.py) drives the first output and restores the previous
+settings afterwards. Check that the output is muted before disconnecting it.
 
-1. Select the first ADC and connect the carrier to IN1. Check the input range
-   first.
-2. Set the local oscillator frequency for each connected input to the carrier
-   frequency. Check that the carrier is present before interpreting the noise
-   floor.
-3. Start acquisition and let the average accumulate. With 1 kHz phase modulation,
-   look for a line at a 1 kHz offset from the carrier.
+From the SDK root, substitute your board’s address.
 
-## Optional source build
+```sh
+make koheron_python
+HOST=192.168.1.100 .venv/bin/python3 examples/red-pitaya/phase-noise-analyzer/test.py
+```
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+The test compares an unmodulated carrier with sinusoidal phase modulation of
+0.1 rad peak. The expected mean square phase is **0.005 rad²** because the
+mean of a squared sine is one half. The test integrates the modulation line
+and checks agreement within 5%. A single spectrum bin is a density, so its
+height alone does not give this value.
+
+For an external source, open `http://<board-ip>/`, select the connected input
+and set its local oscillator to the carrier frequency. Read the horizontal
+axis as offset from that frequency.
+
+## Build from source
+
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/red-pitaya/phase-noise-analyzer/stemlab-125-14.mk HOST=192.168.1.100

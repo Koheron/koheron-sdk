@@ -6,13 +6,12 @@ not need the RPC server.
 
 ## Before you start
 
-Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board. This instrument starts automatically
-with the default image.
+Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board.
+This instrument starts automatically with the default image.
 
 ## Check the heartbeat
 
-Read a snapshot of the instrument log. The [program](main.cpp) writes `Server
-alive` once a second after initialization. This confirms that the main loop
+Read a snapshot of the instrument log. The [program](main.cpp) writes `Server alive` once a second after initialization. This confirms that the main loop
 runs. It does not test the PMOD serial ports.
 
 From the SDK root, substitute your board’s address.
@@ -21,9 +20,9 @@ From the SDK root, substitute your board’s address.
 make logs HOST=192.168.1.100
 ```
 
-## Optional source build
+## Build from source
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/kria-kr260/test/config.mk HOST=192.168.1.100

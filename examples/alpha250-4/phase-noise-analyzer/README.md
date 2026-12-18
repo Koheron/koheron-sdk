@@ -1,9 +1,15 @@
 # ALPHA250-4 phase-noise analyzer
 
-Measure how phase fluctuations are distributed around a carrier. The analyzer
-mixes each input with a local oscillator, extracts phase and estimates its
-spectrum. The horizontal axis shows frequency offset from the carrier. The
-differential measurement suppresses fluctuations shared by both inputs.
+Measure phase fluctuations that **differ between two paths**. For example,
+split an oscillator into two branches and put an amplifier in one branch.
+Subtracting the two phases suppresses the oscillator noise they share and
+helps reveal noise added along the way.
+
+| Trace | What it measures |
+| --- | --- |
+| X | Phase difference between IN0 and IN1 |
+| Y | Phase difference between IN2 and IN3 |
+| XY | Cross-spectrum of X and Y, for fluctuations common to both differences |
 
 ## Before you start
 
@@ -11,7 +17,7 @@ Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
 board.
 
 This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-On older images with a reusable CMA pool, update the boot image first.
+If you use an older image with a reusable CMA pool, update the boot image first.
 Use a stable source within the board’s input limits.
 
 ## Deploy the instrument
@@ -22,18 +28,20 @@ From the [SDK root](../../../README.md#requirements), use your board’s IP addr
 make deploy CFG=examples/alpha250-4/phase-noise-analyzer/config.mk HOST=192.168.1.100
 ```
 
-## Measure a steady carrier
+## Establish the baseline with two cables
 
-Open `http://<board-ip>/` in a browser.
+1. Split a 10 MHz source between IN0 and IN1 using matched cables. Leave
+   IN2 and IN3 unused for this measurement.
+2. Open `http://<board-ip>/`, select **X** and set both local oscillators
+   for the pair to 10 MHz. Verify that both inputs have a carrier.
+3. Save the averaged trace as a reference. This is the residual noise of
+   the two paths and the receiver.
+4. Insert the device in one branch, checking its output level before
+   reconnecting. Compare the new trace at the same offsets and bandwidth.
 
-1. Split the same carrier into IN0 and IN1 and select X. X measures the phase
-   difference of IN0 and IN1. Y uses IN2 and IN3. XY averages the cross-spectrum
-   of those two differences.
-2. Set the local oscillator frequency for each connected input to the carrier
-   frequency. Check that the carrier is present before interpreting the noise
-   floor.
-3. Start acquisition and let the average accumulate. Modulate just one input at 1 kHz.
-   Look for a line at a 1 kHz offset. Modulation common to both inputs can cancel.
+A modulation applied **before** the splitter can cancel in X. To check for
+a line at 1 kHz, apply phase modulation at 1 kHz to just one branch. If the
+baseline is high, check cable delay and carrier level on both inputs first.
 
 ## Reference
 

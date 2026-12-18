@@ -27,6 +27,14 @@ spans about 37 output samples per cycle.
 make test CFG=examples/alpha15/decimator/config.mk HOST=192.168.1.100
 ```
 
+## How long is a record?
+
+The two filters divide the input rate by 2,048 and then by 2. At the resulting
+3,662 samples/s, the 16,384 points in the plot cover about **4.47 seconds**.
+The script also discards two blocks before plotting, so allow time for those
+samples to arrive. To inspect the unfiltered 15 MS/s data, use the
+[ADC0 recorder](../adc-stream-to-disk/).
+
 ## Reference
 
 - [Design and usage details](DESIGN.md)

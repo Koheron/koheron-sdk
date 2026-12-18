@@ -10,7 +10,7 @@ Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
 board.
 
 This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-On older images with a reusable CMA pool, update the boot image first.
+If you use an older image with a reusable CMA pool, update the boot image first.
 Follow the [boot memory
 checks](DESIGN.md#boot-image-and-dma-memory) before deploying. Allow at least
 128 MB per file.
@@ -34,6 +34,24 @@ make koheron_python
 .venv/bin/python3 examples/alpha250-4/adc-dma/test.py --host 192.168.1.100 --test-pattern
 .venv/bin/python3 examples/alpha250-4/adc-dma/test.py --host 192.168.1.100 --output capture.npy
 ```
+
+## Inspect the file
+
+The first command should report `every pattern code verified`. This checks
+the digital path. The second command records actual inputs. The NumPy file
+has one row per sample time and columns IN0 through IN3, in raw signed codes.
+
+```python
+import numpy as np
+
+samples = np.load("capture.npy", mmap_mode="r")
+print(samples.shape)            # (16000000, 4) with the default length
+first_us = samples[:200]        # 200 samples per microsecond
+print(first_us.min(axis=0), first_us.max(axis=0))
+```
+
+The 80 ms record length is independent of the time needed to download it.
+Use the same row index across columns to compare simultaneous readings.
 
 ## Reference
 

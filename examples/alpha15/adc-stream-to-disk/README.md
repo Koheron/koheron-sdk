@@ -30,6 +30,23 @@ make koheron_python
 .venv/bin/python3 examples/alpha15/adc-stream-to-disk/verify_sequence.py capture.raw
 ```
 
+## Check the recording
+
+Look for `PASS` and the number of consecutive samples. The FPGA numbers each
+sample before transmission. The verifier checks the sequence even when that
+counter wraps. A continuous sequence says the data arrived in order, even if
+the analog input was quiet.
+
+| Recording time | Approximate file size |
+| --- | --- |
+| 1 second | 60 MB |
+| 1 minute | 3.6 GB |
+| 10 minutes | 36 GB |
+
+If the recorder stops with a `.partial` file, check disk throughput and the
+Ethernet link before trying a longer run. For a bounded file, use the
+[rolling recorder](DESIGN.md#keep-the-latest-60-seconds-on-disk).
+
 ## Reference
 
 - [Design and usage details](DESIGN.md)

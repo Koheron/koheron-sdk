@@ -31,6 +31,13 @@ on an oscilloscope as the script prints the phase step number.
 make test CFG=examples/red-pitaya/cluster/stemlab-125-14.mk HOST=rp1.local,rp2.local,rp3.local,rp4.local
 ```
 
+## What the counter means
+
+The first board keeps its crystal clock. The other three select the clock
+from the chain. The script requests 10,000 phase steps on the **second**
+board and prints the step index. That number counts commands. Verify the
+relative shift on the oscilloscope by triggering on the first board.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

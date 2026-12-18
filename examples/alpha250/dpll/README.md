@@ -33,6 +33,17 @@ Open `http://<board-ip>/` in a browser.
 3. Inspect the gain signs and DAC routing before connecting an actuator. A gain
    of 0 dB means unity. Set the sign to zero to disable a gain (**Off**).
 
+## Check the input with feedback disconnected
+
+Apply a steady tone to ADC0 and set that loop’s reference to the same
+nominal frequency. Select ADC0 in the spectrum panel and verify the
+carrier power. Save a reference trace before changing the setup.
+
+The monitor uses the loop’s own reference oscillator. Changing its frequency
+also changes the comparison used for feedback. If you only need a spectrum,
+the [phase-noise analyzer](../phase-noise-analyzer/) lets you measure noise
+without configuring a feedback loop.
+
 ## Reference
 
 - [Design and usage details](DESIGN.md)

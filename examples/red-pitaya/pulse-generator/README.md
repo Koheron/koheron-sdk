@@ -33,6 +33,13 @@ make test CFG=examples/red-pitaya/pulse-generator/stemlab-125-14.mk HOST=192.168
 See the [pulse generator
 walkthrough](https://www.koheron.com/blog/2016/10/13/pulse-generator).
 
+## Read the pulse spacing
+
+The generator fires 1,000 times per second. The plot joins **64 windows of
+128 samples** each. The horizontal axis counts samples collected around
+each pulse, skipping the idle time in between. Two pulses 128 plotted
+samples apart are therefore still 1 ms apart in real time.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

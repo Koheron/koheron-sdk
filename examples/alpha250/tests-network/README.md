@@ -31,6 +31,17 @@ make koheron_python
 HOST=192.168.1.100 .venv/bin/python3 examples/alpha250/tests-network/test_throughput.py
 ```
 
+## Choose a transfer size
+
+The first five `recv_only` lines time a fixed 64 MiB ADC transfer. The
+second test requests vectors from 100 bytes to 128 MiB. On the plot, follow
+the median curve from left to right. The smallest block near the plateau
+usually gives a good starting point for streaming.
+
+For example, at 100 MiB/s a 1 MiB block takes about 10 ms to transfer.
+Doubling the block size at the same rate doubles the wait for a complete
+block. This measures delivery to Python, independently of the ADC clock.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

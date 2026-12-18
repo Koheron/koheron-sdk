@@ -1,9 +1,9 @@
 # ALPHA250 FFT spectrum analyzer
 
-View the frequency content of an input signal in real time. The FPGA computes a
-fast Fourier transform (FFT) of successive blocks of samples. A steady tone
-appears as a peak. Smaller peaks at multiples of its frequency can reveal
-distortion.
+Use the built-in generator and one coaxial cable to check the frequency
+and harmonics of a sine wave. The FPGA turns each block of 8,192 samples into
+a spectrum. A peak that follows the generator comes from the signal path.
+A peak that stays put is worth checking with the generator muted.
 
 ## Before you start
 
@@ -25,9 +25,19 @@ Open `http://<board-ip>/` in a browser.
    move to 2 MHz while the reference peak stays at 1 MHz.
 4. Mute the source before disconnecting the cable.
 
-## Optional source build
+## Why is the peak slightly off frequency?
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+At 250 MS/s the frequency bins are about 30.5 kHz apart. A 1 MHz sine wave
+falls between bins 32 and 33. To put the tone exactly on bin 32, set the
+generator to **976.5625 kHz** at 250 MS/s. At 200 MS/s the same bin is
+**781.25 kHz**.
+
+To inspect modulation just 1 kHz away from a carrier, switch to the
+[phase-noise analyzer](../phase-noise-analyzer/).
+
+## Build from source
+
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250/fft/config.mk HOST=192.168.1.100

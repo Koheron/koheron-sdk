@@ -1,8 +1,9 @@
 # ALPHA250 ADC/DAC with block RAM
 
-Play a waveform and capture 65,536 samples per input. The FPGA keeps these short
-records in on-chip block RAM (BRAM). Use this instrument to compare the two
-channels or inspect a waveform without a long DMA transfer.
+Play two different waveforms and capture both inputs in FPGA block RAM
+(BRAM). Each channel holds 65,536 samples. That gives **262 µs at 250 MS/s**
+or **328 µs at 200 MS/s**. Choose the lower rate for a longer view of the
+same event, or use [DMA](../adc-dac-dma/) for longer records.
 
 ## Before you start
 
@@ -28,9 +29,20 @@ HOST=192.168.1.100 LOOPBACK_OUTPUT=tmp/tests/alpha250-bram \
   .venv/bin/python3 examples/alpha250/adc-dac-bram/validate_loopback.py
 ```
 
-## Optional source build
+## Check the result
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+Look for `0 residual outliers` on the last line. The script fits a sine wave
+to the data and counts samples too far from the fit. It uses different tones
+on the two outputs, so swapping the cables can fail the test even when both
+inputs show clean sine waves.
+
+The [script](validate_loopback.py) saves `results.json` and selected NumPy
+captures in `tmp/tests/alpha250-bram/`. To shorten the first run, add
+`LOOPBACK_REPEATS=1` before `HOST=...`. The default is 20 reads per tone.
+
+## Build from source
+
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250/adc-dac-bram/config.mk HOST=192.168.1.100

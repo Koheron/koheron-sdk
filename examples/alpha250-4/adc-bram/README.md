@@ -1,8 +1,9 @@
 # ALPHA250-4 four-channel block RAM capture
 
-Capture a short waveform from all four inputs with a single trigger. Two banks
-of FPGA block RAM hold the two input pairs. Use the same capture to compare
-edges across channels.
+Compare the arrival time of an event on four inputs. One trigger records
+65,536 samples per input in FPGA block RAM (BRAM). At 250 MS/s the record
+covers **262 µs** and adjacent samples are **4 ns** apart. For a longer
+record, use [four-channel DMA](../adc-dma/).
 
 ## Before you start
 
@@ -26,12 +27,22 @@ From the SDK root, substitute your board’s address.
 make test CFG=examples/alpha250-4/adc-bram/config.mk HOST=192.168.1.100
 ```
 
-In [Python](adc_bram.py), trigger once, then call `get_adc(0)` and `get_adc(1)`
-to read both pairs from that acquisition.
+## Read all four inputs from one trigger
 
-## Optional source build
+The [Python driver](adc_bram.py) reads **pairs**. Both rows of each array
+come from a single bank of memory.
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+| Read after triggering | First row | Second row |
+| --- | --- | --- |
+| `driver.get_adc(0)` | IN0 in `driver.adc0[0]` | IN1 in `driver.adc0[1]` |
+| `driver.get_adc(1)` | IN2 in `driver.adc1[0]` | IN3 in `driver.adc1[1]` |
+
+Trigger once, wait for the capture to finish, then read both banks. A second
+trigger between the reads replaces the event you are trying to compare.
+
+## Build from source
+
+To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250-4/adc-bram/config.mk HOST=192.168.1.100

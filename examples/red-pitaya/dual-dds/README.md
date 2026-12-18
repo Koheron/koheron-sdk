@@ -29,6 +29,13 @@ Open `http://<board-ip>/` in a browser.
    one cycle on OUT1.
 3. Set both frequencies to 1 MHz and compare the periods again.
 
+## Watch the phase drift
+
+Trigger the oscilloscope on OUT1. Leave OUT1 at 1 MHz and set OUT2 to
+1,000,001 Hz. The second trace should move through one complete cycle
+relative to the first each second. The drift rate is the difference
+between the frequencies.
+
 ## Reference
 
 - [FPGA design](block_design.tcl)

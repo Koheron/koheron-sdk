@@ -11,20 +11,31 @@ board.
 Leave the outputs disconnected from other equipment while experimenting. This
 example provides a starting design without a measurement interface.
 
-## Deploy the instrument
+## Trace one input before building
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+1. Open [block_design.tcl](block_design.tcl). It loads the board’s
+   [starting point](../../../boards/alpha250/starting_point.tcl), which
+   connects the ADCs to status registers.
+2. Find `adc[n_adc]` in [memory.yml](memory.yml). It defines one register
+   per input. The two ADC-to-DAC routes in the block design are commented
+   out, so the stock bitstream does **not** echo the input.
+3. Validate the configuration from the SDK root. This step needs no board.
+
+```sh
+make validate CFG=examples/alpha250/loopback/config.mk
+```
+
+To test an actual cable with the unmodified SDK, use the
+[ADC/DAC BRAM example](../adc-dac-bram/).
+
+## Deploy a modified design
+
+After reviewing the signal routing, build and install your version on a
+V1 board. Substitute its IP address.
 
 ```sh
 make deploy CFG=examples/alpha250/loopback/config.mk HOST=192.168.1.100
 ```
-
-## Inspect the signal path
-
-Open the [block design](block_design.tcl). Both ADC-to-DAC connections are
-commented out, so the stock design does not echo the input. To experiment with a
-direct path, review the board connections, enable the desired route in the Tcl
-file and rebuild.
 
 ## Reference
 
