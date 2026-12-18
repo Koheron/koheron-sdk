@@ -19,7 +19,7 @@ else:
     from sdk_info import load_settings, read_settings
 
 
-DEFAULT_XILINX_VERSION = "2025.1"
+DEFAULT_XILINX_VERSION = "2026.2"
 REQUIRED_LAYOUT = (
     "Makefile",
     "README.md",
@@ -76,10 +76,10 @@ def os_release() -> dict[str, str]:
 def check_host_os(reporter: Reporter) -> None:
     release = os_release()
     name = release.get("PRETTY_NAME") or platform.platform()
-    if release.get("ID") == "ubuntu" and release.get("VERSION_ID") == "24.04":
-        reporter.ok(f"Host OS is Ubuntu 24.04 ({name})")
+    if release.get("ID") == "ubuntu" and release.get("VERSION_ID") in ("24.04", "26.04"):
+        reporter.ok(f"Host OS is {name}")
     else:
-        reporter.warn(f"Host OS is {name}; Ubuntu 24.04 is preferred")
+        reporter.warn(f"Host OS is {name}; Ubuntu 26.04 is preferred")
 
 
 def check_python(reporter: Reporter, sdk_path: Path, python='python3', modules=False) -> None:
@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.target in ('all', 'server', 'fpga', 'image', 'os', 'check'):
         check_python(reporter, sdk_path, python=args.python, modules=args.target != 'check')
     if args.target in ('all', 'fpga', 'image', 'os'):
-        xilinx_root = Path("/tools/Xilinx") / args.xilinx_version
+        xilinx_root = Path(os.getenv("XILINX_ROOT", "/tools/Xilinx")) / args.xilinx_version
         vivado_path = Path(args.vivado_path or values.get('VIVADO_PATH') or xilinx_root / 'Vivado').resolve()
         vitis_path = Path(args.vitis_path or values.get('VITIS_PATH') or xilinx_root / 'Vitis').resolve()
         check_xilinx(reporter, vivado_path, vitis_path, boot=args.target != 'fpga')

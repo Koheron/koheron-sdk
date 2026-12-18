@@ -12,7 +12,119 @@ import unittest
 SDK = Path(__file__).resolve().parents[2]
 
 
+class InstrumentOverlayMakeTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.cache = self.root / 'board/instruments'
+        self.cache.mkdir(parents=True)
+        (self.cache / 'extra.zip').write_bytes(b'first')
+        (self.root / 'fft.zip').write_bytes(b'project')
+        self.stage = self.root / 'rootfs_overlay/usr/local/instruments'
+        self.default = self.stage / 'fft.zip'
+        self.stamp = self.stage / '.stamp'
+
+    def build(self, names, jobs=1):
+        harness = f"""TMP := {self.root}
+TMP_OS_PATH := {self.root}
+TMP_PROJECT_PATH := {self.root}
+BOARD := board
+NAME := fft
+OS_PATH := {SDK}/os
+.PHONY: FORCE
+FORCE:
+include {SDK}/os/rootfs.mk
+"""
+        result = subprocess.run(
+            ['make', f'-j{jobs}', '-f', '-', f'COPY_INSTRUMENTS={names}',
+             str(self.default), str(self.stamp)],
+            cwd=self.root, input=harness, text=True, capture_output=True, timeout=10,
+            env={**os.environ, 'PATH': str(self.root) + ':' + os.environ['PATH']})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_project_default_wins_over_board_cache(self):
+        cached = self.cache / 'fft.zip'
+        cached.write_bytes(b'old')
+        self.build('fft extra extra')
+        self.assertEqual(self.default.read_bytes(), b'project')
+        stamp = self.stamp.read_bytes()
+        cached.unlink()
+        self.default.write_bytes(b'stale overlay')
+        self.build('extra fft', jobs=4)
+        self.assertEqual(self.default.read_bytes(), b'project')
+        self.assertEqual(self.stamp.read_bytes(), stamp)
+        mtime = self.default.stat().st_mtime_ns
+        self.build('', jobs=4)
+        self.assertFalse((self.stage / 'extra.zip').exists())
+        self.assertEqual(self.default.stat().st_mtime_ns, mtime)
+
+    def test_stamp_tracks_staged_zip_when_cache_changes_after_copy(self):
+        # Publish a new cache entry between copying and hashing.
+        wrapper = self.root / 'sha256sum'
+        wrapper.write_text("""#!/bin/sh
+root=$(dirname "$0")
+if test -f "$root/next.zip"; then mv "$root/next.zip" "$root/board/instruments/extra.zip"; fi
+exec /usr/bin/sha256sum "$@"
+""")
+        wrapper.chmod(0o755)
+        (self.root / 'next.zip').write_bytes(b'second')
+        self.build('extra')
+        self.assertEqual((self.stage / 'extra.zip').read_bytes(), b'first')
+        stamp = self.stamp.read_bytes()
+        self.build('extra')
+        self.assertEqual((self.stage / 'extra.zip').read_bytes(), b'second')
+        self.assertNotEqual(self.stamp.read_bytes(), stamp)
+
+
 class RootfsSettingsMakeTest(unittest.TestCase):
+    def test_os_builds_management_api_and_dashboard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Stub the expensive inputs while keeping the SDK's real include order.
+            result = subprocess.run(
+                ['make', '-f', 'Makefile', '-f', '-', 'CFG=examples/alpha250/fft/config.mk',
+                 f'TMP={root}', 'OS_FILES=', 'API_FILES=', 'WWW_ASSETS=', 'os'],
+                cwd=SDK, input='api: probe-api\nwww: probe-www\nprobe-%:\n\ttouch $(TMP)/$@\n',
+                text=True, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((root / 'probe-api').exists())
+            self.assertTrue((root / 'probe-www').exists())
+
+    def test_parallel_overlay_installs_create_parents_before_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Model install implementations that cannot create shared parents
+            # concurrently. Require each destination directory before copying.
+            installer = root / 'install'
+            installer.write_text("""#!/bin/bash
+set -eu
+dest="${!#}"
+test -d "${dest%/*}"
+exec /usr/bin/install "$@"
+""")
+            installer.chmod(0o755)
+            overlay = root / 'rootfs_overlay'
+            files = {
+                'etc/nginx/nginx.conf': ('config/nginx.conf', 0o644),
+                'etc/nginx/sites-available/koheron.conf': ('config/nginx-server.conf', 0o644),
+                'etc/update-motd.d/10-help-text': ('config/update-motd.d/10-help-text', 0o755),
+                'etc/systemd/system/nginx.service': ('systemd/nginx.service', 0o644),
+            }
+            harness = f"""TMP_OS_PATH := {root}
+OS_PATH := {SDK}/os
+include {SDK}/os/rootfs.mk
+"""
+            result = subprocess.run(
+                ['make', '-j4', '-f', '-', *(str(overlay / name) for name in files)],
+                cwd=root, input=harness, text=True, capture_output=True, timeout=10,
+                env={**os.environ, 'PATH': str(root) + ':' + os.environ['PATH']})
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for name, (source, mode) in files.items():
+                target = overlay / name
+                self.assertEqual(target.read_bytes(), (SDK / 'os' / source).read_bytes())
+                self.assertEqual(stat.S_IMODE(target.stat().st_mode), mode)
+
     def test_sync_password_is_literal_for_environment_and_legacy_alias(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

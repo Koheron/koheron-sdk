@@ -12,10 +12,13 @@ Use a V1 OS image for V1 instruments; it does not run V0 instruments. See
 
 ## Requirements
 
-Reference host: **Ubuntu 24.04** with **Vivado/Vitis 2025.1**, including board
-files and licenses. Install Xilinx tools separately. `make setup` installs the
+Reference host: **Ubuntu 26.04** with **Vivado/Vitis 2026.2**, including board
+files and licenses. See [installing Vivado and Vitis](docs/development.md#installing-vivado-and-vitis). `make setup` installs the
 remaining host dependencies, Python environment, Docker and builder images.
-For newer Vivado/Vitis releases, set `VIVADO_VERSION=...`.
+For an existing 2026.1 or 2025.1 installation, select its version explicitly,
+for example `make doctor TARGET=image VIVADO_VERSION=2026.1` or
+`MAKEFLAGS=VIVADO_VERSION=2025.1 ./build.sh alpha250`.
+See [2026.2 validation](docs/validation-2026.2.md) for build and hardware results.
 
 ## Quick start
 

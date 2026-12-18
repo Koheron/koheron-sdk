@@ -252,7 +252,7 @@ rm -f "$root_dir/etc/nginx/sites-enabled/default"
 install -D -m0644 "$os_path/systemd/nginx.service" \
                   "$root_dir/etc/systemd/system/nginx.service"
 
-# --- (optional) post-overlay tasks inside chroot (via QEMU, no binfmt needed) ---
+# --- (optional) post-overlay tasks inside chroot (via QEMU with binfmt for child processes) ---
 if [ -f "$os_path/scripts/chroot_overlay.sh" ]; then
   # Minimal pseudo-fs mounts (short-lived, just for overlay tasks)
   mount -t proc proc "$root_dir/proc"

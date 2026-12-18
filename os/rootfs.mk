@@ -241,7 +241,8 @@ clean-base-rootfs:
 # ROOTFS OVERLAY
 ###############################################################################
 
-# Ensure overlay root directory exists (for order-only prereqs)
+# Concurrent install -D calls can race creating shared overlay directories
+# with uutils. Use mkdir -p before installing files in parallel.
 $(OVERLAY_DIR)/:
 	mkdir -p $@
 
@@ -249,7 +250,7 @@ GIT_IN_REPO := $(shell command -v git >/dev/null 2>&1 && git rev-parse --is-insi
 
 GIT_COMMIT   := $(shell [ "$(GIT_IN_REPO)" = yes ] && git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 GIT_BRANCH   := $(shell [ "$(GIT_IN_REPO)" = yes ] && git rev-parse --abbrev-ref HEAD 2>/dev/null   || echo unknown)
-GIT_TAG      := $(shell [ "$(GIT_IN_REPO)" = yes ] && git describe --tags --abbrev=0 2>/dev/null     || echo none)
+GIT_TAG      := $(shell [ "$(GIT_IN_REPO)" = yes ] && git describe --tags --exact-match 2>/dev/null || echo none)
 GIT_DESCRIBE := $(shell [ "$(GIT_IN_REPO)" = yes ] && git describe --tags --always --dirty=-dirty 2>/dev/null || echo unknown)
 # "dirty" = any tracked changes (ignores untracked for reproducibility; change to --untracked-files=normal if you want)
 GIT_DIRTY    := $(shell \
@@ -269,7 +270,8 @@ RELEASE_ZIP := $(TMP_PROJECT_PATH)/$(RELEASE_NAME).zip
 
 $(OVERLAY_DIR)/usr/local/share/koheron/manifest.txt: $(MANIFEST_TXT) | $(OVERLAY_DIR)/
 	# ensure parents exist and copy
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Stage WWW. Retire old pages even when the overlay stamp is already current.
 .PHONY: www_stage_cleanup
@@ -292,7 +294,8 @@ $(OVERLAY_DIR)/usr/local/api/.stamp: $(API_FILES) | $(OVERLAY_DIR)/
 
 # Systemd units
 $(OVERLAY_DIR)/etc/systemd/system/%: $(OS_PATH)/systemd/%
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Re-evaluate platform selection when reusing a staged overlay. Other platforms
 # receive a comment-only drop-in, preserving their systemd watchdog defaults.
@@ -306,50 +309,59 @@ $(OVERLAY_DIR)/etc/systemd/system.conf.d/60-koheron-watchdog.conf: $(OS_PATH)/co
 
 # FTDI receive latency (boot enumeration and hotplug)
 $(OVERLAY_DIR)/etc/udev/rules.d/99-koheron-ftdi.rules: $(OS_PATH)/config/udev/99-koheron-ftdi.rules
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Login banner customization
 $(OVERLAY_DIR)/etc/update-motd.d/10-help-text: $(OS_PATH)/config/update-motd.d/10-help-text
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/update-motd.d/50-motd-news: $(OS_PATH)/config/update-motd.d/50-motd-news
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/update-motd.d/60-unminimize: $(OS_PATH)/config/update-motd.d/60-unminimize
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/update-motd.d/91-koheron-info: $(OS_PATH)/config/update-motd.d/91-koheron-info
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
 $(OVERLAY_DIR)/etc/motd: $(OS_PATH)/config/etc/motd
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # grow-rootfs-once
 $(OVERLAY_DIR)/usr/local/sbin/grow-rootfs-once: $(OS_PATH)/scripts/grow-rootfs-once
-	install -D -m0755 $< $@
+	@mkdir -p $(@D)
+	install -m0755 $< $@
 
-# --- copy all (or selected) instruments into overlay; create a stamp ---
+# The project supplies the default ZIP. Only additional instruments use the board cache.
 COPY_INSTRUMENTS ?=
-COPY_INSTR_FILES := $(addprefix $(TMP)/$(BOARD)/instruments/,$(addsuffix .zip,$(COPY_INSTRUMENTS)))
+EXTRA_INSTRUMENT_ZIPS := $(addsuffix .zip,$(sort $(filter-out $(NAME),$(COPY_INSTRUMENTS))))
+COPY_INSTR_FILES := $(addprefix $(TMP)/$(BOARD)/instruments/,$(EXTRA_INSTRUMENT_ZIPS))
 
 $(OVERLAY_DIR)/usr/local/instruments/.stamp: FORCE $(COPY_INSTR_FILES)
-	@mkdir -p $(OVERLAY_DIR)/usr/local/instruments
+	@mkdir -p $(@D)
 	@set -e; \
-	  keep='$(NAME).zip $(addsuffix .zip,$(COPY_INSTRUMENTS))'; \
-	  find $(OVERLAY_DIR)/usr/local/instruments -maxdepth 1 -type f -name '*.zip' | while read -r f; do \
+	  keep='$(NAME).zip $(EXTRA_INSTRUMENT_ZIPS)'; \
+	  find $(@D) -maxdepth 1 -type f -name '*.zip' | while read -r f; do \
 	    b=$$(basename "$$f"); \
 	    case " $$keep " in *" $$b "*) ;; *) rm -f "$$f" ;; esac; \
 	  done; \
-	  if [ -n "$(COPY_INSTR_FILES)" ]; then cp -f $(COPY_INSTR_FILES) $(OVERLAY_DIR)/usr/local/instruments/; fi; \
+	  if [ -n "$(COPY_INSTR_FILES)" ]; then cp -f $(COPY_INSTR_FILES) $(@D)/; fi; \
 	  { \
-	    printf '%s\n' $(addsuffix .zip,$(COPY_INSTRUMENTS)) | LC_ALL=C sort; \
-	    for f in $(COPY_INSTR_FILES); do sha256sum "$$f"; done; \
+	    cd "$(@D)"; \
+	    for f in $(EXTRA_INSTRUMENT_ZIPS); do sha256sum -- "$$f"; done; \
 	  } > $@.tmp
 	@cmp -s $@.tmp $@ || mv -f $@.tmp $@
 	@rm -f $@.tmp
 
-$(OVERLAY_DIR)/usr/local/instruments/$(NAME).zip: $(TMP_PROJECT_PATH)/$(NAME).zip
-	install -D -m0644 $< $@
+$(OVERLAY_DIR)/usr/local/instruments/$(NAME).zip: $(TMP_PROJECT_PATH)/$(NAME).zip FORCE
+	@mkdir -p $(@D)
+	@cmp -s "$<" "$@" || install -m0644 "$<" "$@"
 
 $(OVERLAY_DIR)/usr/local/instruments/default: FORCE | $(OVERLAY_DIR)/
 	# ensure parent dir exists and write default name
@@ -360,10 +372,12 @@ $(OVERLAY_DIR)/usr/local/instruments/default: FORCE | $(OVERLAY_DIR)/
 
 # nginx
 $(OVERLAY_DIR)/etc/nginx/nginx.conf: $(OS_PATH)/config/nginx.conf
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 $(OVERLAY_DIR)/etc/nginx/sites-available/koheron.conf: $(OS_PATH)/config/nginx-server.conf
-	install -D -m0644 $< $@
+	@mkdir -p $(@D)
+	install -m0644 $< $@
 
 # Bundle overlay as a single tar the script can explode into /
 OVERLAY_FILES := \

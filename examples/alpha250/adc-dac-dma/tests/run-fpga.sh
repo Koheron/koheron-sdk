@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
-vivado_dir=${VIVADO_PATH:-/tools/Xilinx/${VIVADO_VERSION:-2025.1}/Vivado}
+vivado_dir=${VIVADO_PATH:-${XILINX_ROOT:-/tools/Xilinx}/${VIVADO_VERSION:-2026.2}/Vivado}
 if ! command -v xvlog >/dev/null; then
   # Xilinx setup scripts reference optional, unset environment variables.
   set +u

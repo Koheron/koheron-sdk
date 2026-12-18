@@ -10,7 +10,9 @@ BOOT_BIN := bootmp.bin
 UBOOT_ARCH := arm
 UBOOT_CFLAGS := -O2
 
-ARMTRUST_URL := https://github.com/Xilinx/arm-trusted-firmware/archive/xilinx-v$(VIVADO_VERSION).tar.gz
+# AMD switched the TF-A release tag separator in 2026.2.
+ARMTRUST_REF := $(if $(filter 2026.2,$(VIVADO_VERSION)),xilinx_v,xilinx-v)$(VIVADO_VERSION)
+ARMTRUST_URL := https://github.com/Xilinx/arm-trusted-firmware/archive/refs/tags/$(ARMTRUST_REF).tar.gz
 ATRUST_TAG := arm-trust-v$(VIVADO_VERSION)
 ATRUST_PATH := $(TMP_OS_PATH)/a-trust-xlnx-$(ATRUST_TAG)
 ATRUST_TAR := $(TMP)/arm-trust-xlnx-$(ATRUST_TAG).tar.gz

@@ -39,21 +39,23 @@ LOG_LIMIT ?= 100
 
 PYTHON_VERSION := 3
 KOHERON_VERSION := 1.0
-VIVADO_VERSION := 2025.1
-VIVADO_PATH := /tools/Xilinx/$(VIVADO_VERSION)/Vivado
-VITIS_PATH := /tools/Xilinx/$(VIVADO_VERSION)/Vitis
+VIVADO_VERSION := 2026.2
+XILINX_ROOT ?= /tools/Xilinx
+VIVADO_PATH := $(XILINX_ROOT)/$(VIVADO_VERSION)/Vivado
+VITIS_PATH := $(XILINX_ROOT)/$(VIVADO_VERSION)/Vitis
 VENV := .venv
 PIP ?= $(VENV)/bin/pip
 PYTHON_REQUIREMENTS_STAMP := $(VENV)/.requirements.stamp
+# Keep the SDK error trap out of vendor launchers that probe optional paths.
 VIVADO_MAJOR_VER = $(shell echo $(VIVADO_VERSION) | cut -d. -f1)
 ifeq ($(shell test $(VIVADO_MAJOR_VER) -ge 2024 && echo "true"),true)
     # Vitis 2024+ - Use xsdb (XSCT deprecated)
-    HSI := source $(VIVADO_PATH)/settings64.sh && xsdb
+    HSI := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV xsdb
 else
     # Legacy versions (2023.2 and earlier) - Use classic xsct
-    HSI := source $(VIVADO_PATH)/settings64.sh && xsct
+    HSI := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV xsct
 endif
-BOOTGEN := source $(VIVADO_PATH)/settings64.sh && bootgen
+BOOTGEN := source $(VIVADO_PATH)/settings64.sh && env -u BASH_ENV bootgen
 GCC_VERSION := 15
 DOCKER_UBUNTU_VERSION ?= 26.04
 DOCKER_IMAGE ?= cross-armhf:$(DOCKER_UBUNTU_VERSION)
@@ -96,7 +98,8 @@ help:
 	@echo '                  Set ENFORCE_TIMING := 1 in an example config.mk to enforce during builds'
 	@echo ' - server       : Build the server'
 	@echo ' - web          : Build the web interface'
-	@echo ' - os           : Build the operating system'
+	@echo ' - os           : Build boot files, the default instrument, management API and dashboard'
+	@echo ' - base-rootfs  : Build the base Ubuntu root filesystem archive'
 	@echo ' - uboot        : Build the board bootloader independently of FPGA and Linux'
 	@echo ' - image        : Build the full image'
 	@echo '                  Set PASSWORD in the environment to customize the image root password'
@@ -359,9 +362,18 @@ validate: $(PYTHON_REQUIREMENTS_STAMP)
 # PYTHON SETUP
 ###############################################################################
 
+# Explicit installation also repairs an environment with a stale stamp.
+ifneq ($(filter python_requirements koheron_python,$(MAKECMDGOALS)),)
+.PHONY: $(PYTHON_REQUIREMENTS_STAMP)
+endif
+
 $(PYTHON_REQUIREMENTS_STAMP): $(SDK_PATH)/requirements.txt $(SDK_PATH)/python/requirements.txt
 	@mkdir -p $(@D)
-	@[ -x $(VENV)/bin/python$(PYTHON_VERSION) ] || python$(PYTHON_VERSION) -m venv $(VENV)
+	@interpreter="$(VENV)/bin/python$(PYTHON_VERSION)"; \
+	if [ -L "$$interpreter" ] && [ ! -e "$$interpreter" ]; then \
+		unlink "$$interpreter"; \
+	fi; \
+	[ -x "$$interpreter" ] || python$(PYTHON_VERSION) -m venv "$(VENV)"
 	@$(VENV)/bin/python$(PYTHON_VERSION) -m ensurepip --upgrade >/dev/null
 	@$(VENV)/bin/python$(PYTHON_VERSION) -m pip install --upgrade pip
 	@# The old SDK also installed koheron 1.0.0. Replace it before resolving dependencies.
@@ -380,7 +392,7 @@ DISTRO := $(shell bash ./.setup/get_distro.sh)
 .PHONY: setup
 setup:
 	sudo bash .setup/install_dependencies_$(DISTRO).sh
-	$(MAKE) --no-print-directory $(PYTHON_REQUIREMENTS_STAMP)
+	$(MAKE) --no-print-directory python_requirements
 	bash docker/install_docker_$(DISTRO).sh
 	sudo usermod -aG docker $(shell whoami)
 	@if ! docker info >/dev/null 2>&1; then \

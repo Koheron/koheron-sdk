@@ -155,10 +155,10 @@ def select_disks():
         if not single.strip() or "," in single:
             sys.exit("FLASH_DEVICE requires one device. Use FLASH_DEVICES for multiple devices.")
         return manual_disks([single.strip()])
-    devices = re.split(r"[\s,]+", multiple.strip())
-    if not all(devices):
-        sys.exit("FLASH_DEVICES requires a list of devices.")
-    return manual_disks(devices)
+    fields = multiple.split(",")
+    if any(not field.strip() for field in fields):
+        sys.exit("FLASH_DEVICES contains an empty device.")
+    return manual_disks([device for field in fields for device in field.split()])
 
 # ---------- checksum ----------
 def parse_sha256_text(text, image_name):

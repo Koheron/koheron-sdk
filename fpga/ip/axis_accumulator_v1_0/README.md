@@ -2,7 +2,7 @@
 
 `koheron:user:axis_accumulator:1.0` sums corresponding float32 bins across
 `N_FRAMES` input frames and emits one frame of sums. It packages the control,
-two accumulation BRAM banks and a Xilinx Floating-Point 7.1 adder behind
+two accumulation BRAM banks and a Xilinx Floating-Point adder behind
 standard slave/master AXI4-Stream interfaces. Normalization remains in software.
 
 ## Use in any Vivado project
@@ -42,9 +42,10 @@ create_bd_cell -type ip -vlnv koheron:user:axis_accumulator:1.0 accum_0
 set_property -dict {CONFIG.FRAME_LENGTH 8192 CONFIG.N_FRAMES 1023} [get_bd_cells accum_0]
 ```
 
-The export was verified with Vivado 2025.1. The package depends on the installed
-Xilinx Floating-Point 7.1 core; other Vivado releases need their own compatibility
-check or IP upgrade.
+The standalone export was verified with Vivado 2025.1 (Floating-Point 7.1)
+and 2026.2 (Floating-Point 7.2). Packaging selects the installed core and
+checks that the adder has eight cycles of latency. All 12 stream simulation
+profiles passed with 7.2.
 
 ## Interface
 

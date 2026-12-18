@@ -15,7 +15,7 @@ if [[ ! -f $converter ]]; then
     echo "Generate the ADC width converter first with make CFG=$project/config.mk fpga" >&2
     exit 1
 fi
-vivado_dir=${VIVADO_PATH:-${XILINX_ROOT:-/tools/Xilinx}/${VIVADO_VERSION:-2025.1}/Vivado}
+vivado_dir=${VIVADO_PATH:-${XILINX_ROOT:-/tools/Xilinx}/${VIVADO_VERSION:-2026.2}/Vivado}
 if ! command -v xvlog >/dev/null; then
     set +u
     source "$vivado_dir/settings64.sh"

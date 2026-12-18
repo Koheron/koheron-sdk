@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import socket
 import subprocess
 import sys
 import tempfile
@@ -57,8 +58,51 @@ class MakeWorkflowTest(unittest.TestCase):
         values = json.loads(result.stdout)['settings']
         self.assertEqual(values['UBUNTU_ARCH'], 'arm64')
         self.assertEqual(values['GCC_ARCH'], 'aarch64-linux-gnu')
+        self.assertEqual(values['VIVADO_VERSION'], '2026.2')
+        self.assertEqual(values['VIVADO_VERSION'], doctor.DEFAULT_XILINX_VERSION)
+        root = Path(os.getenv('XILINX_ROOT', '/tools/Xilinx'))
+        self.assertEqual(values['VIVADO_PATH'], str(root / '2026.2/Vivado'))
+        self.assertEqual(values['VITIS_PATH'], str(root / '2026.2/Vitis'))
         self.assertFalse(self.cache.exists())
         self.assertIn('CFG is not defined', self.make('info', success=False).stderr)
+
+    def test_user_installation_root_supports_multiple_versions(self):
+        for version in ('2025.1', '2026.1', '2026.2'):
+            result = self.make('info', 'FORMAT=json', f'CFG={CFG}', f'XILINX_ROOT={self.root}',
+                               f'VIVADO_VERSION={version}')
+            values = json.loads(result.stdout)['settings']
+            self.assertEqual(values['VIVADO_PATH'], str(self.root / version / 'Vivado'))
+            self.assertEqual(values['VITIS_PATH'], str(self.root / version / 'Vitis'))
+
+    def test_explicit_python_install_repairs_stale_stamps(self):
+        requirements = self.root / '.requirements.stamp'
+        requirements.touch()
+        options = ('-n', f'VENV={self.root}')
+        cached = self.make(*options, str(requirements))
+        self.assertNotIn('pip install', cached.stdout)
+        repair = self.make(*options, 'python_requirements', 'koheron_python')
+        self.assertEqual(repair.stdout.count('pip install -r '), 1)
+        self.assertNotIn('pip install ./python', repair.stdout)
+
+    def test_python_requirements_repairs_broken_interpreter_offline(self):
+        venv = self.root / 'venv'
+        python = venv / 'bin/python3'
+        python.parent.mkdir(parents=True)
+        python.symlink_to(self.root / 'removed-python')
+        (self.root / 'make').symlink_to(SDK / 'make')
+        (self.root / 'requirements.txt').touch()
+        (self.root / 'python').mkdir()
+        (self.root / 'python/requirements.txt').touch()
+        stamp = venv / '.requirements.stamp'
+        stamp.touch()
+        previous = stamp.stat().st_mtime_ns
+        options = (f'SDK_PATH={self.root}', f'VENV={venv}')
+        self.assertIn('pip install -r ', self.make('-n', 'koheron_python', *options).stdout)
+        with patch.dict(os.environ, PIP_NO_INDEX='1', PIP_DISABLE_PIP_VERSION_CHECK='1'):
+            self.make('python_requirements', *options)
+        self.assertGreater(stamp.stat().st_mtime_ns, previous)
+        prefix = subprocess.check_output([python, '-c', 'import pip, sys; print(sys.prefix)'], text=True)
+        self.assertEqual(Path(prefix.strip()), venv)
 
     def test_examples_use_pinned_external_client(self):
         pin = (SDK / 'python/requirements.txt').read_text().splitlines()
@@ -88,15 +132,23 @@ class MakeWorkflowTest(unittest.TestCase):
 
     def test_cluster_validates_all_hosts_before_connecting(self):
         script = SDK / 'examples/red-pitaya/cluster/test.py'
-        with patch('koheron.connect') as connect:
-            for hosts in ('', 'one', 'one,two,,four', 'one,two,three,one', 'one,two,three,four,five'):
+        with patch('koheron.connect') as connect, patch('socket.gethostbyname') as resolve:
+            for hosts in ('', 'one', 'one,two,,four', 'one,two,three,one', 'one,two,three,ONE',
+                          'one,two,three,four,five'):
                 with patch.dict(os.environ, HOST=hosts), self.assertRaises(SystemExit):
                     runpy.run_path(str(script), run_name='__main__')
+            resolve.assert_not_called()
+            addresses = ['192.0.2.4', '192.0.2.3', '192.0.2.2', '192.0.2.1']
+            for last in (addresses[0], socket.gaierror('unknown host')):
+                resolve.side_effect = addresses[:3] + [last]
+                with patch.dict(os.environ, HOST='one,two,three,four'), self.assertRaises(SystemExit):
+                    runpy.run_path(str(script), run_name='__main__')
             connect.assert_not_called()
+            resolve.side_effect = addresses
             connect.side_effect = [None, None, None, ConnectionRefusedError]
             with patch.dict(os.environ, HOST='one, two,three,four'), self.assertRaises(ConnectionRefusedError):
                 runpy.run_path(str(script), run_name='__main__')
-            self.assertEqual([call.args[0] for call in connect.call_args_list], ['one', 'two', 'three', 'four'])
+            self.assertEqual([call.args[0] for call in connect.call_args_list], addresses)
 
     def test_doctor_uses_resolved_memory_selection(self):
         memory = self.root / 'selected.yml'
@@ -200,9 +252,9 @@ class LocalCheckTest(unittest.TestCase):
         reporter = Reporter(format='json')
         with patch.dict(os.environ, {'CFG': CFG, 'HOST': 'example.invalid', 'TIMEOUT': '0.01',
                                      'ENFORCE_TIMING': '1', 'BOARD_PATH': '/selected/board',
-                                     'VIVADO_VERSION': '2026.1'}):
+                                     'VIVADO_VERSION': '2026.1', 'HOST_PYTHON': '.venv/bin/python3'}):
             check.run_check(reporter, 'failing fixture', [sys.executable, '-c',
-                'import os, sys; assert not any(key in os.environ for key in ("CFG", "BOARD_PATH", "VIVADO_VERSION", "HOST", "TIMEOUT", "ENFORCE_TIMING")); '
+                'import os, sys; assert not any(key in os.environ for key in ("CFG", "BOARD_PATH", "VIVADO_VERSION", "HOST", "TIMEOUT", "HOST_PYTHON", "ENFORCE_TIMING")); '
                 'print("specific failure", file=sys.stderr); sys.exit(9)'], SDK)
         self.assertEqual(reporter.errors, 1)
         self.assertEqual(reporter.checks[0]['output'], 'specific failure')

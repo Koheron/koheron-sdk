@@ -17,7 +17,9 @@ root = Path(__file__).resolve().parents[4]
 out = root / "tmp/tests/pna-cartesian-precision"
 vendor = out / "vendor"
 vendor.mkdir(parents=True, exist_ok=True)
-vivado = Path(os.getenv("PNA_VIVADO_PATH", "/tools/Xilinx/2025.1/Vivado"))
+version = os.getenv("VIVADO_VERSION", "2026.2")
+default_vivado = Path(os.getenv("XILINX_ROOT", "/tools/Xilinx")) / version / "Vivado"
+vivado = Path(os.getenv("PNA_VIVADO_PATH") or os.getenv("VIVADO_PATH") or default_vivado)
 for name in ("cmpy", "cordic"):
     archive = vivado / f"data/ip/xilinx/{name}_v6_0/cmodel/{name}_v6_0_bitacc_cmodel_lin64.zip"
     with zipfile.ZipFile(archive) as package:

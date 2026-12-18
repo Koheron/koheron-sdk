@@ -27,6 +27,17 @@ class FlashSelectionTest(unittest.TestCase):
                 flash.select_disks()
             auto.assert_not_called()
 
+    def test_device_lists_preserve_empty_comma_fields(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(flash, 'manual_disks') as manual:
+            for value in (',sdb', 'sdb,', 'sdb,,sdc', 'sdb,  ,sdc'):
+                os.environ['FLASH_DEVICES'] = value
+                with self.subTest(value=value), self.assertRaisesRegex(SystemExit, 'empty device'):
+                    flash.select_disks()
+            manual.assert_not_called()
+            os.environ['FLASH_DEVICES'] = ' sdb, sdc  sdd '
+            flash.select_disks()
+            manual.assert_called_once_with(['sdb', 'sdc', 'sdd'])
+
     def test_protects_all_root_backing_devices(self):
         with patch.object(flash, 'sh', side_effect=['/dev/mapper/root[/@]', 'dm-0\nmmcblk0p2\nmmcblk0\n']), \
                 patch.object(os.path, 'exists', return_value=True), \

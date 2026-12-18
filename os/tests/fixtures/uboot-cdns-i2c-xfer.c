@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0+
-/* Unmodified Xilinx U-Boot 2026.1 transfer loop. */
+/* Unmodified Xilinx U-Boot 2026.1 and 2026.2 transfer loop. */
 static int cdns_i2c_xfer(struct udevice *dev, struct i2c_msg *msg,
 			 int nmsgs)
 {

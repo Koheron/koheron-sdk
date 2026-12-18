@@ -103,15 +103,88 @@ DOCKER := false
 include {SDK}/os/os.mk
 '''
             output = root / 'os/pmu/executable.elf'
-            for flags, generations in (('-DTEST_PLATFORM=1', 1), ('-DTEST_PLATFORM=1', 1),
-                                       ('-DTEST_PLATFORM=2', 2), ('', 3), ('', 3)):
+            other_vitis = root / 'other-vitis'
+            other_vitis.symlink_to(vitis)
+            for flags, toolchain, generations in (('-DTEST_PLATFORM=1', vitis, 1),
+                                                  ('-DTEST_PLATFORM=1', vitis, 1),
+                                                  ('-DTEST_PLATFORM=2', vitis, 2),
+                                                  ('', vitis, 3), ('', vitis, 3),
+                                                  ('', other_vitis, 4), ('', vitis, 5)):
                 result = subprocess.run(
                     ['make', '--no-print-directory', '-j4', '-f', '-',
-                     str(output), f'PMU_CFLAGS={flags}'],
+                     str(output), f'PMU_CFLAGS={flags}', f'VITIS_PATH={toolchain}'],
                     input=harness, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(output.read_text(), flags + '\n')
                 self.assertEqual((root / 'os/generations').read_text().count('generated'), generations)
+
+    def test_device_tree_settings_invalidate_both_hsi_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            xsa = root / 'hard/fft.xsa'
+            xsa.parent.mkdir()
+            xsa.touch()
+            for tag in ('xilinx_v2025.1', 'xilinx_v2026.1'):
+                (root / f'device-tree-xlnx-{tag}.tar.gz').touch()
+                source = root / f'device-tree-xlnx-{tag}'
+                source.mkdir()
+                (source / '.unpacked').touch()
+            generator = root / 'hsi.py'
+            generator.write_text('''from pathlib import Path
+import sys
+_, name, proc, repo, version, hard, output, xsa, medium = sys.argv[1:]
+folder = Path(output)
+target = folder / ('system-top.dts' if folder.name == 'devicetree' else 'pl.dtsi')
+target.write_text(f'{Path(repo).name} {version} {medium}')
+''')
+            board = root / 'devicetree/system-top.dts'
+            overlay = root / 'pl-overlay/pl.dtsi'
+
+            def build(tag, version, medium):
+                result = subprocess.run(
+                    ['make', '--no-print-directory', '-j2', 'CFG=examples/alpha250/fft/config.mk',
+                     f'TMP={root}', f'TMP_OS_PATH={root}', f'HSI=python3 {generator}',
+                     f'DTREE_TAG={tag}', f'DTREE_VERSION={version}', f'BOOT_MEDIUM={medium}',
+                     '-o', str(xsa), str(board), str(overlay)],
+                    cwd=SDK, text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                for target in (board, overlay):
+                    self.assertEqual(target.read_text(), f'device-tree-xlnx-{tag} {version} {medium}')
+                return board.stat().st_mtime_ns, overlay.stat().st_mtime_ns
+
+            build('xilinx_v2026.1', '2026.1', 'mmcblk0')
+            build('xilinx_v2026.1', '2026.1', 'mmcblk1')
+            build('xilinx_v2026.1', '2025.1', 'mmcblk1')
+            build('xilinx_v2025.1', '2025.1', 'mmcblk1')
+            previous = build('xilinx_v2026.1', '2026.1', 'mmcblk0')
+            self.assertEqual(build('xilinx_v2026.1', '2026.1', 'mmcblk0'), previous)
+
+    def test_atf_release_switch_replaces_shared_firmware(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / 'bl31.elf'
+            for version in ('2026.1', '2026.2'):
+                (root / f'arm-trust-xlnx-arm-trust-v{version}.tar.gz').touch()
+                source = root / f'a-trust-xlnx-arm-trust-v{version}'
+                source.mkdir()
+                (source / '.unpacked').touch()
+                (source / 'Makefile').write_text(f'''\
+.PHONY: clean bl31
+clean:
+bl31:
+\t@mkdir -p build/zynqmp/release/bl31
+\t@echo {version} > build/zynqmp/release/bl31/bl31.elf
+\t@echo {version} >> {root}/events
+''')
+            for version in ('2026.1', '2026.2', '2026.1', '2026.1'):
+                result = subprocess.run(
+                    ['make', '--no-print-directory', 'CFG=examples/kria-kr260/test/config.mk',
+                     f'TMP={root}', f'TMP_OS_PATH={root}', f'VIVADO_VERSION={version}',
+                     'DOCKER=', 'DOCKER_IMAGE=', str(output)],
+                    cwd=SDK, text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(output.read_text().strip(), version)
+            self.assertEqual((root / 'events').read_text().splitlines(), ['2026.1', '2026.2', '2026.1'])
 
     def test_atf_compiler_change_discards_cached_objects(self):
         with tempfile.TemporaryDirectory() as directory:

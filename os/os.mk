@@ -6,11 +6,14 @@ LINUX_SELECTION_STAMP := $(TMP_OS_PATH)/.linux-selection
 include $(dir $(lastword $(MAKEFILE_LIST)))compiler-settings.mk
 include $(dir $(lastword $(MAKEFILE_LIST)))../make/dependencies.mk
 # U-Boot can be upgraded independently of the FSBL and FPGA toolchain.
-UBOOT_VERSION ?= 2026.1
+UBOOT_VERSION ?= 2026.2
 UBOOT_TAG := xilinx-uboot-v$(UBOOT_VERSION)
-DTREE_TAG ?= xilinx_v$(VIVADO_VERSION)
+# The HSI device-tree generator ends at 2026.1, including its kernel_version enum.
+DTREE_VERSION := $(if $(filter 2026.2,$(VIVADO_VERSION)),2026.1,$(VIVADO_VERSION))
+DTREE_TAG ?= xilinx_v$(DTREE_VERSION)
 
-UBOOT_URL := https://github.com/Xilinx/u-boot-xlnx/archive/refs/tags/xilinx-v$(UBOOT_VERSION).tar.gz
+UBOOT_REF := $(if $(filter 2026.2,$(UBOOT_VERSION)),xilinx_v,xilinx-v)$(UBOOT_VERSION)
+UBOOT_URL := https://github.com/Xilinx/u-boot-xlnx/archive/refs/tags/$(UBOOT_REF).tar.gz
 DTREE_URL := https://github.com/Xilinx/device-tree-xlnx/archive/refs/tags/$(DTREE_TAG).tar.gz
 
 UBOOT_PATH ?= $(TMP_OS_BOARD_PATH)/u-boot-xlnx-$(UBOOT_TAG)
@@ -133,7 +136,10 @@ pmufw: $(TMP_OS_PATH)/pmu/executable.elf
 PMU_STDIO ?=
 PMU_CFLAGS ?=
 PMU_SETTINGS_STAMP := $(TMP_OS_PATH)/.pmu-settings
-$(eval $(call build_settings_stamp,$(PMU_SETTINGS_STAMP),$$(call build_shell_quote,STDIO=$$(PMU_STDIO)) $$(call build_shell_quote,CFLAGS=$$(PMU_CFLAGS))))
+$(eval $(call build_settings_stamp,$(PMU_SETTINGS_STAMP),\
+    $$(call build_shell_quote,VITIS_PATH=$$(VITIS_PATH)) \
+    $$(call build_shell_quote,STDIO=$$(PMU_STDIO)) \
+    $$(call build_shell_quote,CFLAGS=$$(PMU_CFLAGS))))
 
 $(TMP_OS_PATH)/pmu/Makefile: $(TMP_OS_PATH)/hard/$(NAME).xsa $(FPGA_PATH)/hsi/pmufw.tcl $(PMU_SETTINGS_STAMP)
 	rm -rf -- "$(@D)"
@@ -168,10 +174,13 @@ $(ATRUST_PATH)/.unpacked: $(ATRUST_TAR) $(SOURCE_CHECKSUMS) $(DOWNLOAD_VERIFIED)
 ATF_COMPILER_STAMP := $(ATRUST_PATH)/.compiler-settings
 $(eval $(call compiler_settings_stamp,$(ATF_COMPILER_STAMP),$(ATF_CC)))
 ATF_CONSOLE ?= cadence
-ATF_CONSOLE_STAMP := $(ATRUST_PATH)/.console-settings
-$(eval $(call build_settings_stamp,$(ATF_CONSOLE_STAMP),$$(call build_shell_quote,CONSOLE=$$(ATF_CONSOLE))))
-$(ATF_CONSOLE_STAMP): $(ATRUST_PATH)/.unpacked
-$(TMP_OS_PATH)/bl31.elf: $(ATRUST_PATH)/.unpacked $(ATF_COMPILER_STAMP) $(ATF_CONSOLE_STAMP)
+# Track the selection beside the shared ELF, even when both source trees are cached.
+ATF_SELECTION_STAMP := $(TMP_OS_PATH)/.atf-selection
+$(eval $(call build_settings_stamp,$(ATF_SELECTION_STAMP),\
+    $$(call build_shell_quote,TAG=$$(ATRUST_TAG)) \
+    $$(call build_shell_quote,PATH=$$(ATRUST_PATH)) \
+    $$(call build_shell_quote,CONSOLE=$$(ATF_CONSOLE))))
+$(TMP_OS_PATH)/bl31.elf: $(ATRUST_PATH)/.unpacked $(ATF_COMPILER_STAMP) $(ATF_SELECTION_STAMP)
 	# TF-A does not track compiler command changes in its cached objects.
 	$(DOCKER) make PLAT=zynqmp clean -C $(ATRUST_PATH)
 	$(DOCKER) make CROSS_COMPILE=$(GCC_ARCH)- CC=$(ATF_CC) PLAT=zynqmp bl31 ZYNQMP_CONSOLE=$(ATF_CONSOLE) ZYNQMP_ATF_MEM_BASE=0x10000 ZYNQMP_ATF_MEM_SIZE=0x40000 -C $(ATRUST_PATH)
@@ -228,9 +237,16 @@ $(DTREE_PATH)/.unpacked: $(DTREE_TAR) $(SOURCE_CHECKSUMS) $(DOWNLOAD_VERIFIED) |
 .PHONY: devicetree
 devicetree: $(TMP_OS_PATH)/devicetree/system-top.dts
 
-$(TMP_OS_PATH)/devicetree/system-top.dts: $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked
+# Both HSI outputs share the generator selection and boot arguments.
+DTREE_SETTINGS_STAMP := $(TMP_OS_PATH)/.devicetree-settings
+$(eval $(call build_settings_stamp,$(DTREE_SETTINGS_STAMP),\
+    $$(foreach K,DTREE_PATH DTREE_VERSION PROC BOOT_MEDIUM,$$(call build_shell_quote,$$(K)=$$($$(K))))))
+DTREE_INPUTS := $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked \
+    $(FPGA_PATH)/hsi/devicetree.tcl $(DTREE_SETTINGS_STAMP)
+
+$(TMP_OS_PATH)/devicetree/system-top.dts: $(DTREE_INPUTS)
 	mkdir -p $(@D)
-	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(VIVADO_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/devicetree $< $(BOOT_MEDIUM)
+	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(DTREE_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/devicetree $< $(BOOT_MEDIUM)
 	$(call ok,$@)
 
 $(TMP_OS_PATH)/devicetree.dtb: $(DTC_BIN) $(TMP_OS_PATH)/devicetree/system-top.dts $(LINUX_SELECTION_STAMP)
@@ -248,9 +264,9 @@ clean_devicetree:
 # pl.dtbo
 ###############################################################################
 
-$(TMP_OS_PATH)/pl-overlay/pl.dtsi: $(TMP_OS_PATH)/hard/$(NAME).xsa $(DTREE_PATH)/.unpacked | $(TMP_OS_PATH)/pl-overlay/
+$(TMP_OS_PATH)/pl-overlay/pl.dtsi: $(DTREE_INPUTS) | $(TMP_OS_PATH)/pl-overlay/
 	mkdir -p $(@D)
-	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(VIVADO_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/pl-overlay $< $(BOOT_MEDIUM)
+	$(HSI) $(FPGA_PATH)/hsi/devicetree.tcl $(NAME) $(PROC) $(DTREE_PATH) $(DTREE_VERSION) $(TMP_OS_PATH)/hard $(TMP_OS_PATH)/pl-overlay $< $(BOOT_MEDIUM)
 	$(call ok,$@)
 
 $(TMP_OS_PATH)/pl-overlay/memory.dtsi: $(MEMORY_YML) $(FPGA_PATH)/memory.dtsi $(MAKE_PY_SOURCES) | $(TMP_OS_PATH)/pl-overlay/ $(PYTHON_REQUIREMENTS_STAMP)
@@ -404,14 +420,12 @@ $(TMP_OS_PATH)/kernel.itb: $(TMP_OS_PATH)/kernel.its | $(TMP_OS_PATH)/
 
 OS_FILES := \
   $(INSTRUMENT_ZIP) \
-  $(API_FILES) \
-  $(WWW_ASSETS) \
   $(TMP_OS_PATH)/$(BOOT_BIN) \
   $(TMP_OS_PATH)/kernel.itb \
   $(TMP_OS_PATH)/devicetree.dtb
 
 .PHONY: os
-os: $(OS_FILES)
+os: $(OS_FILES) api www
 
 .PHONY: clean_os
 clean_os:

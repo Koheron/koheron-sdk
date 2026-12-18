@@ -24,7 +24,7 @@ SUITES = (('python/tests', 'test_*.py'), ('make/tests', 'test_*.py'),
           ('examples/alpha250-4/phase-noise-analyzer/tests', 'test_client.py'),
           ('examples/alpha250/dpll/tests', 'test_monitor_client.py'),
           ('os/tests', 'test_*_make.py'),
-          ('os/tests', 'test_uboot_i2c.py'),
+          ('os/tests', 'test_uboot_i2c.py'), ('os/tests', 'test_os_versions.py'),
           ('fpga/tests/build_flow', 'test_*.py'),
           ('server/tests', 'test_build_make.py'), ('web/tests', 'test_build.py'))
 
@@ -34,7 +34,7 @@ def run_check(reporter, label, command, sdk_path):
     # Fixture commands choose their own board, configuration and run options.
     env = {**os.environ, 'PYTHONPATH': str(sdk_path / 'python')}
     for key in ('CFG', 'BOARD_PATH', 'VIVADO_VERSION', 'MEMORY_YML', 'HOST', 'TIMEOUT', 'LOG_LIMIT', 'FORMAT',
-                'TARGET', 'ENFORCE_TIMING', 'MAKEFLAGS', 'MFLAGS', 'MAKEOVERRIDES'):
+                'TARGET', 'ENFORCE_TIMING', 'HOST_PYTHON', 'MAKEFLAGS', 'MFLAGS', 'MAKEOVERRIDES'):
         env.pop(key, None)
     try:
         result = subprocess.run(command, cwd=sdk_path, env=env, text=True,

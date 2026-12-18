@@ -21,7 +21,47 @@ Equivalent paths to an instrument inside the SDK share the same build cache.
 An instrument outside the SDK uses `tmp/.external/<path-hash>` so its artifacts
 stay inside the selected `TMP` directory.
 
-Vivado/Vitis default to `/tools/Xilinx/2025.1`. Select another installed release
+### Installing Vivado and Vitis
+
+Download the **Linux Self Extracting Web Installer** from
+[AMD 2026.2 downloads](https://www.amd.com/en/support/downloads/adaptive-socs-and-fpgas/development-tools/2026-2.html).
+Use AMD’s Verify Download instructions. With the default filename in
+`~/Downloads`, launch the installer from the SDK root with
+`bash fpga/install_vivado.sh`. You can also pass the installer path as an argument.
+
+Choose **Vitis** to include Vivado. Select Zynq-7000 for the ALPHA boards,
+STEMlab and ZedBoard. Include Kria K26 support for KR260. Review AMD’s license
+terms and select the installation directory. The installer adds the version
+directory. To install without administrator access, choose `$HOME/tools/Xilinx`
+using its absolute path in the installer, then run in your build shell
+
+```sh
+export XILINX_ROOT="$HOME/tools/Xilinx"
+make doctor TARGET=image CFG=examples/alpha250/fft/config.mk
+```
+
+Vivado 2026.1 and later require a license even for the free BASIC tier.
+For a node-locked license, run `"$XILINX_ROOT/2026.2/Vivado/bin/vlm"` with
+`XILINX_ROOT` set to your installation root. Under **View Host Information**,
+find the Ethernet ID of a physical network adapter on the build machine.
+Use that ID when generating the license on the
+[AMD licensing site](https://account.amd.com/en/forms/license/license-form.html).
+If an existing license belongs to another machine, follow
+[AMD’s rehosting instructions](https://docs.amd.com/r/en-US/ug973-vivado-release-notes-install-license/Rehost-Change-Node-Locked-or-License-Server-Host-ID-for-a-License-File).
+In Vivado License Manager, use **Load License → Copy License**
+to import the downloaded `.lic` file. Validate activation with a batch launch
+after sourcing the environment in a subshell.
+
+```sh
+(
+  source "$XILINX_ROOT/2026.2/Vivado/settings64.sh"
+  vivado -mode batch -nolog -nojournal -notrace </dev/null
+)
+```
+
+`make doctor` checks the tool paths. It does not check out a license.
+
+Vivado/Vitis default to `/tools/Xilinx/2026.2`. Select another installed release
 with `VIVADO_VERSION=...`, or override `VIVADO_PATH` and `VITIS_PATH`.
 Compiler and runtime OS selections are independent; see
 [compiler settings](../docker/README.md) and [OS settings](../os/README.md#settings).
@@ -41,7 +81,8 @@ targets; `make list` lists examples.
 | `make open_project` | Open the generated Vivado project. |
 | `make server` | Compile the C++ TCP/WebSocket server. |
 | `make web` | Build the instrument's TypeScript/CSS assets. |
-| `make os` | Build the board's Linux root filesystem. |
+| `make os` | Build the boot files, default instrument ZIP, management API and dashboard. |
+| `make base-rootfs` | Build the base Ubuntu root filesystem archive. |
 | `make uboot` | Build the bootloader; select its release with `UBOOT_VERSION=...`. |
 | `make image` | Build a bootable SD card image and release ZIP. |
 | `make flash` | Write an existing release ZIP to an SD card; run `image` first. |
@@ -120,8 +161,9 @@ overrides such as `MEMORY_YML`.
 `make check` validates all examples and runs Python and packaging checks plus OS,
 FPGA, server and web build regressions. With CFG, it validates that configuration;
 regressions use isolated fixtures. It uses existing host dependencies, without
-synthesis or board access. Install missing Python dependencies with
-`make python_requirements`.
+synthesis or board access. After a Python upgrade or if packages are missing,
+run `make python_requirements`. This explicit target reruns
+installation even when the previous installation stamp still exists.
 
 `HOST_PYTHON=...` selects another prepared interpreter for inspection,
 diagnostics, host checks and management commands.
