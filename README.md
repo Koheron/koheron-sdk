@@ -1,80 +1,66 @@
 # Koheron SDK
 
-Build FPGA instruments, Linux images, C++ servers and web interfaces for Xilinx
-Zynq boards.
+Build and deploy FPGA instruments on Xilinx Zynq boards. Each instrument
+packages the FPGA bitstream, C++ application and web interface in one ZIP.
 
-[V1.0](https://github.com/Koheron/koheron-sdk/releases/tag/V1.0) is the
-first stable V1 release. The default branch is `V1`.
+[Instruments by board](examples/README.md) · [V1.0 SD images](examples/README.md#v10-sd-images) · [V1.0 release](https://github.com/Koheron/koheron-sdk/releases/tag/V1.0)
 
-Boards ship with V0.
-Use a V1 OS image for V1 instruments; it does not run V0 instruments. See
-[migration](MIGRATING.md) or [staying on 0.x](#staying-on-0x).
-
-## Requirements
-
-Reference host: **Ubuntu 24.04** with **Vivado/Vitis 2025.1**, including board
-files and licenses. Install Xilinx tools separately. `make setup` installs the
-remaining host dependencies, Python environment, Docker and builder images.
-For newer Vivado/Vitis releases, set `VIVADO_VERSION=...`.
-
-[Choose an instrument](examples/README.md) by board and measurement. Each guide
-includes the connections, a first experiment and the expected result.
+Boards ship with V0. For V1 instruments, [install a V1 image](os/README.md#flashing-an-existing-image).
+For V0 projects, [stay on 0.x](#staying-on-0x) or [migrate to V1](MIGRATING.md).
 
 ## Quick start
 
-From the SDK root, build a V1 ALPHA250 image with FFT as the default instrument
-and the board's other preset instruments:
+On a V1 board, open `http://<board-ip>/` for the running instrument or
+`http://<board-ip>/koheron/` to switch instruments, upload a ZIP or view logs.
+
+## Requirements
+
+Prebuilt images need no FPGA tools. For source builds, the reference host is
+Ubuntu 24.04 with Vivado/Vitis 2025.1. Install the Xilinx tools, board files
+and licenses separately. From the SDK root, run `make setup` to install host
+dependencies, the Python environment, Docker and the build images.
+
+## Build an SD image
 
 ```sh
-make setup
+./build.sh --list
 ./build.sh alpha250
 ```
 
-Use `./build.sh --list` for other boards.
-
-See [OS images](os/README.md#flashing-an-existing-image) for installing the
-image. Boot the board and open `http://<board-ip>/` to use FFT.
-
-## Python examples
-
-The examples use the [`koheron` 1.0.0 package](https://pypi.org/project/koheron/1.0.0/)
-on Python 3.10 or later. `make setup` installs the client and example
-dependencies in `.venv`. To install just the Python environment or replace
-the client bundled with an earlier SDK checkout, run
-
-```sh
-make koheron_python
-.venv/bin/python -c "import koheron; print(koheron.__version__, koheron.__file__)"
-```
-
-Use `.venv/bin/python` to run scripts directly. `make test` selects the
-same environment. See the [development guide](docs/development.md#python-client)
-for client-only installation.
+The [ALPHA250 preset](boards/alpha250/build_image.conf) writes
+`tmp/examples/alpha250/fft/alpha250-fft.zip`. See [flashing instructions](os/README.md#flashing-an-existing-image).
 
 ## Working on instruments
 
-`CFG` selects the instrument; its `memory.yml` defines the hardware and software
-memory map. To update the instrument on a running V1 board, set `HOST` to its IP
-address or hostname:
+`CFG` selects the instrument and board. `HOST` is the board address.
+Replace `192.168.1.100` with the address of your ALPHA250.
 
 ```sh
-make -j CFG=examples/alpha250/fft/config.mk HOST=192.168.1.100 run
+make deploy CFG=examples/alpha250/fft/config.mk HOST=192.168.1.100
 ```
 
-`run` builds and installs the instrument, then streams logs. Ctrl+C ends the
-stream; the instrument keeps running. Rebuild the image for OS, kernel, boot,
-board support or default instrument changes.
+| Command | Effect |
+| --- | --- |
+| `make deploy CFG=… HOST=…` | Build, upload and wait for startup. |
+| `make run CFG=… HOST=…` | Build, upload, start and stream logs. Ctrl+C ends the stream. |
+| `make logs HOST=…` | Read recent logs without redeploying. |
+
+## Python examples
+
+The examples use Python 3.10+ and [koheron 1.0.0](https://pypi.org/project/koheron/1.0.0/).
+If you skipped `make setup` or used the former bundled client, run
+`make koheron_python` to install the dependencies in `.venv`.
+
+Run scripts with `.venv/bin/python`. See [Python client](docs/development.md#python-client)
+for a client-only installation.
 
 ## Documentation
 
-- [V1.0 release notes and migration impact](RELEASE_NOTES.md)
-- [V1.0 validation and hardware coverage](VALIDATION.md)
-- [Development guide](docs/development.md): commands, configuration and tests.
-- [FPGA builds](fpga/README.md): bitstream and timing commands.
-- [OS images](os/README.md): image builds and installation.
-- [Board management](os/api/README.md): runtime API, status, logs and web interface.
-- [STEMlab 125-14 board variants](boards/red-pitaya/README.md): original and Gen 2 targets.
-- [Build compilers](docker/README.md): Docker builders and compiler settings.
+- [V1.0 release notes](RELEASE_NOTES.md) and [hardware validation](VALIDATION.md)
+- [Development commands](docs/development.md) and [build compilers](docker/README.md)
+- [FPGA builds and timing](fpga/README.md)
+- [SD images](os/README.md) and [board management API](os/api/README.md)
+- [STEMlab 125-14 board variants](boards/red-pitaya/README.md)
 
 ## Staying on 0.x
 

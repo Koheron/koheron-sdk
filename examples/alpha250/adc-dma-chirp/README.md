@@ -1,23 +1,8 @@
 # ALPHA250 chirp response measurement
 
-Measure how a cable changes magnitude and phase across frequency. DAC0 sweeps a
-sine wave from low to high frequency while ADC0 captures 67,108,864 samples.
-Python compares the recording with the calculated sweep.
-
-## Before you start
-
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
-
-Connect OUT0 directly to IN0 with 50 Ω coax. The script drives the DAC at full
-digital amplitude. Allow about 2 GiB of free computer memory.
-
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-On older images with a reusable CMA pool, update the boot image first.
-
-## Deploy the instrument
-
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+DAC0 sweeps logarithmically from 500 Hz to 110 MHz in 250 ms. ADC0 captures
+64 Mi samples at 250 MS/s. Python reconstructs the sweep to plot magnitude
+and phase from OUT0 to IN0, including the converters and cable.
 
 ```sh
 make deploy CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100
@@ -25,17 +10,11 @@ make deploy CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100
 
 ## Measure a cable
 
-The script takes one capture at 250 MS/s and plots magnitude and phase against
-frequency. A simple cable delay appears as a phase slope. Check for clipping
-before interpreting the result.
+Connect OUT0 to IN0 with 50 Ω coax. The script drives OUT0 at full digital
+amplitude and requires about 2 GiB of free host memory.
 
 ```sh
 make test CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100
 ```
 
-## Reference
-
-- [Design and usage details](DESIGN.md)
-- [Test procedures and results](TESTING.md)
-- [FPGA design](block_design.tcl)
-- [Configuration](config.mk)
+[Design](DESIGN.md) · [Validation](TESTING.md) · [FPGA](block_design.tcl) · [Configuration](config.mk) · [DMA memory](../../README.md#dma-memory)

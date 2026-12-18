@@ -1,18 +1,13 @@
 # Choose an instrument
 
-Start with your board below. Each guide describes the measurement, connections
-and a first experiment. Run commands from the [SDK root](../README.md).
-Replace `192.168.1.100` with the board address.
+[ALPHA15](#alpha15) · [ALPHA250](#alpha250) · [ALPHA250-4](#alpha250-4) ·
+[Red Pitaya](#red-pitaya) · [ZedBoard](#zedboard) · [Kria KR260](#kria-kr260)
 
-Use a V1 image for V1 instruments. Boards ship with V0. If an instrument is
-already running, you can skip deployment. For a bundled instrument, select
-it under **Installed instruments** at `http://<board-ip>/koheron/` and click **Run**. To build from source, follow the
-[host setup](../README.md#requirements) first. Deployment replaces the
-currently running instrument.
+Select **Run** at `http://<board-ip>/koheron/`. Open the instrument UI at
+`http://<board-ip>/`.
 
-For Python examples, run `make koheron_python` once on the host. A script that
-opens a Matplotlib window needs a graphical desktop. Check input ranges and
-disconnect sensitive loads before enabling outputs.
+After [host setup](../README.md#requirements), run commands from the SDK root
+with your board’s address in place of `192.168.1.100`. Python plots need a desktop.
 
 ## V1.0 SD images
 
@@ -26,37 +21,37 @@ Download the ZIP for your board, then follow the [flashing instructions](../os/R
 
 ## ALPHA15
 
-- [ADC/DAC with block RAM](alpha15/adc-dac-bram/) — Play a waveform and capture 32,768 samples per input.
-- [ADC/DAC with DMA](alpha15/adc-dac-dma/) — Play and record waveforms too long for on-chip memory.
-- [ADC0 recorder](alpha15/adc-stream-to-disk/) — Record a continuous 15 MS/s stream on your computer.
-- [Decimator](alpha15/decimator/) — Measure slow signals without transferring all 15 million input samples per second.
-- [Signal analyzer](alpha15/signal-analyzer/) — View the frequency content of an input signal in real time.
-- [Voltage-controlled oscillator](alpha15/vco/) — Convert changes in input voltage into changes in output frequency.
+[Spectrum analyzer](alpha15/signal-analyzer/) · [Decimator](alpha15/decimator/) (3,662 samples/s) · [Dual VCO](alpha15/vco/)
+
+| Instrument | At 15 MS/s | Inputs |
+| --- | --- | --- |
+| [BRAM](alpha15/adc-dac-bram/) | 2.18 ms per trigger | Both inputs captured together |
+| [DMA](alpha15/adc-dac-dma/) | 280 ms per trigger | One input, sum or difference |
+| [Recorder](alpha15/adc-stream-to-disk/) | Continuous at about 60 MB/s | ADC0 to a file on the host |
 
 ## ALPHA250
 
-- [ADC/DAC with block RAM](alpha250/adc-dac-bram/) — Play a waveform and capture 65,536 samples per input.
-- [ADC/DAC with DMA](alpha250/adc-dac-dma/) — Play and record waveforms too long for on-chip memory.
-- [Chirp response measurement](alpha250/adc-dma-chirp/) — Measure how a cable changes magnitude and phase across frequency.
-- [Digital phase-locked loops](alpha250/dpll/) — Track the phase of two input signals independently.
-- [FFT spectrum analyzer](alpha250/fft/) — View the frequency content of an input signal in real time.
-- [Minimal instrument](alpha250/loopback/) — Start a new instrument from the board’s standard ADC, clock and register setup.
-- [Phase modulator](alpha250/phase-modulator/) — Generate two sine carriers and vary their phase independently.
-- [Phase-noise analyzer](alpha250/phase-noise-analyzer/) — Measure how phase fluctuations are distributed around a carrier.
-- [Network throughput](alpha250/tests-network/) — Measure how quickly a Python client can download data from the board.
-- [Voltage-controlled oscillators](alpha250/vco/) — Control two output frequencies with analog input voltages.
-- [Vector network analyzer](alpha250/vector-network-analyzer/) — Measure forward transmission through a cable or filter from 1 kHz up to 100 MHz.
+| Task | Instruments |
+| --- | --- |
+| Inspect a signal | [FFT](alpha250/fft/) · [Phase noise](alpha250/phase-noise-analyzer/) |
+| Check a loopback | [Two-channel BRAM](alpha250/adc-dac-bram/) · [DMA alignment](alpha250/adc-dac-dma/) |
+| Measure transmission | [Calibrated sweep](alpha250/vector-network-analyzer/) · [Raw chirp capture](alpha250/adc-dma-chirp/) |
+| Generate a signal | [Phase modulator](alpha250/phase-modulator/) · [Voltage-controlled oscillators](alpha250/vco/) |
+| Control an oscillator | [Digital phase-locked loops](alpha250/dpll/) |
+| Develop an instrument | [Minimal design](alpha250/loopback/) · [Network throughput](alpha250/tests-network/) |
 
 ## ALPHA250-4
 
-- [Four-channel block RAM capture](alpha250-4/adc-bram/) — Capture a short waveform from all four inputs with a single trigger.
-- [Four-channel DMA capture](alpha250-4/adc-dma/) — Record four inputs simultaneously at 200 MS/s.
-- [FFT spectrum analyzer](alpha250-4/fft/) — View the frequency content of an input signal in real time.
-- [Phase-noise analyzer](alpha250-4/phase-noise-analyzer/) — Measure how phase fluctuations are distributed around a carrier.
+| Compare | Instrument | What you get |
+| --- | --- | --- |
+| Arrival times | [Block RAM](alpha250-4/adc-bram/) | Four traces from one trigger, 262 µs at 250 MS/s |
+| Longer events | [DMA](alpha250-4/adc-dma/) | Four simultaneous traces, 80 ms at 200 MS/s by default |
+| Signal levels | [FFT](alpha250-4/fft/) | A live spectrum over a saved reference |
+| Phase fluctuations | [Phase noise](alpha250-4/phase-noise-analyzer/) | Two phase differences and their cross-spectrum |
 
 ## Red Pitaya
 
-The FFT, phase-noise analyzer and LED blinker support all four selectors.
+Set `CFG` to the file for your model in the instrument directory.
 
 | Board | Configuration file |
 | --- | --- |
@@ -65,17 +60,14 @@ The FFT, phase-noise analyzer and LED blinker support all four selectors.
 | PRO Gen 2 | `stemlab-125-14-pro-gen2.mk` |
 | PRO Z7020 Gen 2 | `stemlab-125-14-pro-z7020-gen2.mk` |
 
-- [Single ADC readings](red-pitaya/adc-dac/) — Read both analog inputs from Python without capturing a waveform.
-- [Waveform loopback](red-pitaya/adc-dac-bram/) — Play two periodic waveforms from FPGA block RAM and plot both inputs.
-- [Built-in self-test](red-pitaya/bist/) — Check board health and collect repeatable performance measurements.
-- [Four-board synchronization](red-pitaya/cluster/) — Distribute a common clock and triggers across four boards.
-- [Decimator](red-pitaya/decimator/) — Reduce the sample rate of IN1 in the FPGA before sending samples to the computer.
-- [Dual sine generator](red-pitaya/dual-dds/) — Generate a separate sine wave on each output.
-- [FFT spectrum analyzer](red-pitaya/fft/) — View the frequency content of an input signal in real time.
-- [LED blinker](red-pitaya/led-blinker/) — Control the board LEDs from Python.
-- [Phase-noise analyzer](red-pitaya/phase-noise-analyzer/) — Measure how phase fluctuations are distributed around a carrier.
-- [Pulse generator](red-pitaya/pulse-generator/) — Generate repeated Gaussian pulses and record the response on the ADC inputs.
-- [Vector network analyzer](red-pitaya/vector-network-analyzer/) — Measure forward transmission through a cable or filter from 1 kHz up to 50 MHz.
+**All four models** · [LED blinker](red-pitaya/led-blinker/) · [FFT](red-pitaya/fft/) · [Phase-noise analyzer](red-pitaya/phase-noise-analyzer/)
+
+**Original STEMlab 125-14 only**
+
+- Inputs — [Single readings](red-pitaya/adc-dac/) · [Filtered stream](red-pitaya/decimator/)
+- Outputs — [Dual sine generator](red-pitaya/dual-dds/) · [Pulse generator](red-pitaya/pulse-generator/)
+- Transmission — [Waveform loopback](red-pitaya/adc-dac-bram/) · [Vector network analyzer](red-pitaya/vector-network-analyzer/)
+- Diagnostics — [Built-in self-test](red-pitaya/bist/) · [Four-board synchronization](red-pitaya/cluster/)
 
 ## ZedBoard
 
@@ -84,4 +76,23 @@ The FFT, phase-noise analyzer and LED blinker support all four selectors.
 
 ## Kria KR260
 
-- [Startup test](kria-kr260/test/) — Check that a standalone C++ instrument can load a bitstream, map memory and report readiness.
+- [Startup test](kria-kr260/test/) — Load the bitstream and map registers from standalone C++.
+
+## DMA memory
+
+The V1.0 ALPHA images above already reserve the DMA buffer. On an older or
+custom image, run these checks **on the board** before starting a DMA instrument.
+
+```sh
+ls /proc/device-tree/reserved-memory/dma-buffer@*/no-map
+sudo grep 'System RAM' /proc/iomem
+```
+
+| Board | Expected node | Last System RAM address |
+| --- | --- | --- |
+| 512 MiB ALPHA and STEMlab boards | `dma-buffer@18000000` | `17ffffff` |
+| STEMlab PRO Z7020 Gen 2 with 1 GiB | `dma-buffer@20000000` | `1fffffff` |
+
+If the node is missing or System RAM overlaps the buffer, install the current
+[board image](../os/README.md) and reboot. An instrument upload cannot change
+the [memory reserved at boot](../os/tests/dma-reservation/README.md).

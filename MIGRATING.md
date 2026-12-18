@@ -1,21 +1,13 @@
 # Migrating from Koheron SDK 0.x to V1
 
-V1 changes the build configuration and FPGA-loading runtime. The
-[ALPHA250 VCO example](#worked-example-alpha250-vco) below shows how to port an
-existing instrument with minimal source changes. See the detailed
-[SDK changelog](RELEASE_NOTES.md) for changes to build tools, driver and client
-APIs, Linux integration and deployment.
+Port an instrument by splitting its build configuration and updating its drivers.
+See the [ALPHA250 VCO port](#worked-example-alpha250-vco) and [release notes](RELEASE_NOTES.md).
 
 ## Runtime compatibility
 
-Boards ship with V0. The [quick start](./README.md#quick-start) builds a V1 image;
-the [OS guide](./os/README.md#building-and-flashing) covers installation.
-
-- V1 instruments may still run on some V0 OS images through the legacy
-  `/dev/xdevcfg` path.
-- V1 OS images use Linux FPGA Manager and device-tree overlays to load the
-  programmable logic.
-- V1 OS images do not support legacy V0 instruments.
+Use a [V1 image](./os/README.md#building-and-flashing) for V1 instruments.
+V1 images cannot run V0 instruments. The V1 runtime retains a legacy
+`/dev/xdevcfg` loader for older systems that expose that device.
 
 ## Move from `/dev/xdevcfg` to FPGA Manager
 

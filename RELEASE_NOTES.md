@@ -9,7 +9,7 @@ The notes cover build tools, shared libraries, board support, the Linux runtime
 and selected instruments. The V0 comparison includes changes that reached
 `master` after the V0.24 tag. See [changes already in V0](#changes-already-in-v0).
 
-V1.0 ships as source. [Build a V1 OS image](README.md#quick-start) for
+V1.0 ships as source. [Build a V1 OS image](README.md#build-an-sd-image) for
 your board before deploying V1 instruments. Boards ship with V0. A V1 image
 cannot run a V0 instrument. The [migration guide](MIGRATING.md) gives the
 configuration and C++ edits needed for a minimal port.

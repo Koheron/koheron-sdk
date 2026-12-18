@@ -1,15 +1,13 @@
 # Board management
 
-A V1 image serves its management pages at `http://<board-ip>/koheron/`.
-They show installed instruments, running status, logs and system information,
-and support upload, activation and service controls. The
-[development guide](../../docs/development.md#deployment-and-logs) covers the
-usual `make deploy`, `status` and `logs` commands.
+Open `http://<board-ip>/koheron/` to upload an instrument ZIP, change the boot
+default, control the running service or read logs. For shell commands, see
+[deployment and logs](../../docs/development.md#deployment-and-logs).
 
 ## HTTP API
 
-The existing host SDK routes remain compatible. These endpoints are available
-for clients that need direct access:
+Use the instrument name without the `.zip` suffix for `NAME`, for example
+`/api/instruments/preflight/fft`.
 
 | Method | Route | Purpose |
 | --- | --- | --- |

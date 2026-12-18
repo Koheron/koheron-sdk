@@ -2,40 +2,45 @@
 
 ## Building and flashing
 
-Build a board image from the SDK root:
+The ALPHA250 preset includes FFT (default), phase-noise analyzer, ADC/DAC BRAM
+and ADC/DAC DMA. Run from the SDK root.
 
 ```sh
+./build.sh --list
 ./build.sh alpha250
 ```
 
-The board preset in `boards/alpha250/build_image.conf` selects FFT as the
-default instrument and adds the other ALPHA250 instruments. Run
-`./build.sh --list` for other boards.
-
 ### Direct image build
 
-To build an image containing only one instrument:
+To include only FFT, build directly from its configuration.
 
 ```sh
-make -j CFG=examples/alpha250/fft/config.mk image
+make image CFG=examples/alpha250/fft/config.mk
 ```
 
-The release ZIP, `tmp/examples/alpha250/fft/alpha250-fft.zip`, contains the
-bootable `.img`. Use [instrument deployment](../docs/development.md#deployment-and-logs)
-for subsequent instrument changes; rebuild the image when its OS, boot files,
-board support or default instruments change.
+Both builds write `tmp/examples/alpha250/fft/alpha250-fft.zip`.
+The archive contains the disk image, its SHA-256 checksum and a build manifest.
+For instrument-only updates, [deploy the instrument ZIP](../docs/development.md#deployment-and-logs).
 
 ### Flashing an existing image
 
+**Flashing erases the entire card.** Run `lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS`
+before and after inserting the card. Replace `/dev/sdX` with the new whole
+device, for example `/dev/sdb`. Do not select a partition such as `/dev/sdb1`.
+
+For a [downloaded ZIP](../examples/README.md#v10-sd-images), set `RELEASE_ZIP`
+to its path. This example uses the ALPHA250 download.
+
 ```sh
+make koheron_python
 make doctor TARGET=flash
-sudo --preserve-env=PATH make CFG=examples/alpha250/fft/config.mk FLASH_DEVICE=/dev/sdX flash
+sudo --preserve-env=PATH make CFG=examples/alpha250/fft/config.mk \
+  RELEASE_ZIP="$HOME/Downloads/koheron-alpha250_v1.0.zip" FLASH_DEVICE=/dev/sdX flash
 ```
 
-Replace `/dev/sdX` with the SD card's whole-disk device. Flashing erases the
-card. `flash` writes the existing release ZIP. Use `FLASH_DEVICES=/dev/sdb,/dev/sdc`
-for multiple cards. Set only one of `FLASH_DEVICE` and `FLASH_DEVICES`.
-Omitting both selects all matching removable readers automatically.
+For a local build, omit `RELEASE_ZIP` to use the archive for `CFG`.
+For multiple cards, replace `FLASH_DEVICE` with `FLASH_DEVICES=/dev/sdb,/dev/sdc`.
+Omitting both selects **all matching removable readers**.
 
 ## Settings
 
