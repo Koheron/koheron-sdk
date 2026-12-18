@@ -6,15 +6,14 @@ spectrum.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
-The generator uses full digital amplitude. Check your receiver’s input limit and
-add attenuation as needed.
+The DAC uses full digital amplitude. Measure the carrier level into the intended
+load and attenuate it below the analyzer’s maximum input level.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/alpha250/phase-modulator/config.mk HOST=192.168.1.100
@@ -22,7 +21,7 @@ make deploy CFG=examples/alpha250/phase-modulator/config.mk HOST=192.168.1.100
 
 ## Watch sidebands appear
 
-Connect OUT0 to a suitable spectrum analyzer. Center it on 10 MHz and choose
+Connect OUT0 to the spectrum analyzer. Center it on 10 MHz and choose
 a resolution bandwidth well below 1 kHz. Run the commands one at a time
 from the SDK root, observing the spectrum after each change.
 

@@ -13,16 +13,16 @@ Open `http://<board-ip>/koheron/` and click **Run** next to
 The build command targets the original STEMlab 125-14. For Gen 2, use the
 [selector for your model](../../README.md#red-pitaya).
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
 
 ## Check the scale with one cable
 
-Set IN1 to the LV range. Check the output level and connect OUT1 to IN1.
+Set IN1 to LV. The test drives OUT1 at half digital scale. Verify that the
+voltage across your load fits the LV range before connecting OUT1 to IN1.
 The [loopback test](test.py) drives the first output and restores the previous
 settings afterwards. Check that the output is muted before disconnecting it.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make koheron_python
@@ -41,7 +41,7 @@ axis as offset from that frequency.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/red-pitaya/phase-noise-analyzer/stemlab-125-14.mk HOST=192.168.1.100

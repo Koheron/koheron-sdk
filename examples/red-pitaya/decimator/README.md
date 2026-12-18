@@ -6,12 +6,11 @@ signals easier to inspect.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board. The command below targets the original STEMlab 125-14.
+Use a [V1 image](../../../os/README.md#flashing-an-existing-image) for the original STEMlab 125-14.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/red-pitaya/decimator/stemlab-125-14.mk HOST=192.168.1.100
@@ -19,7 +18,7 @@ make deploy CFG=examples/red-pitaya/decimator/stemlab-125-14.mk HOST=192.168.1.1
 
 ## View the filtered input
 
-Apply a slow signal within the input range. The Python example plots blocks of
+Apply a 1 kHz sine wave to IN1 within the selected input range. The Python example plots blocks of
 filtered samples and prints the number of words waiting in the FIFO. Press
 Ctrl+C to stop.
 
@@ -34,7 +33,7 @@ works](https://www.koheron.com/blog/2016/10/03/decimator-cic-filter).
 
 The two filters divide 125 MS/s by 256 and then by 2. Each output sample
 therefore spans **4.096 µs**. A block of 8,192 samples covers about 33.6 ms.
-Try a 1 kHz input. You should see about 34 periods across the plot.
+At 1 kHz you should see about 34 periods across the plot.
 The number printed in the terminal is the FIFO occupancy, not the frequency.
 
 ## Reference

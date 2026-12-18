@@ -6,8 +6,7 @@ a whole number of cycles in those samples lands exactly on a frequency bin.
 
 ## Before you start
 
-Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board. This instrument starts automatically
-with the default image.
+Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board. The default image starts it at boot.
 
 The build command targets the original STEMlab 125-14. For Gen 2, use the
 [selector for your model](../../README.md#red-pitaya).
@@ -17,8 +16,8 @@ calibration until calibrated.
 
 ## Find two known FFT bins
 
-1. Open `http://<board-ip>/`. Mute OUT1, check the LV input range and output
-   level, then connect OUT1 to IN1 with suitable attenuation.
+1. Open `http://<board-ip>/` and mute OUT1. Connect OUT1 to IN1 only after
+   confirming that the signal at IN1 fits the LV range.
 2. Select the first input. Set the first generator to **7.8125 MHz** with
    phase modulation off and enable it. Look for the peak at bin 128.
 3. Double the frequency to **15.625 MHz**. The peak moves to bin 256.
@@ -30,7 +29,7 @@ with an attenuator.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/red-pitaya/fft/stemlab-125-14.mk HOST=192.168.1.100

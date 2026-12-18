@@ -1,23 +1,18 @@
 # ALPHA250-4 four-channel DMA capture
 
 Record four inputs simultaneously at 200 MS/s. Direct memory access (DMA) stores
-the samples in board RAM. The default 16 million samples per channel cover 80
-ms, useful for signals that change too slowly for a short block RAM capture.
+the samples in board RAM. The default record holds 16 million samples per channel (80 ms).
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
-Follow the [boot memory
-checks](DESIGN.md#boot-image-and-dma-memory) before deploying. Allow at least
-128 MB per file.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
+Allow 128 MB per default capture plus space for the NumPy header.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/alpha250-4/adc-dma/config.mk HOST=192.168.1.100

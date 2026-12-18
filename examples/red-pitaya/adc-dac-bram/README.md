@@ -6,15 +6,14 @@ phase easy to see.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board. The command below targets the original STEMlab 125-14.
+Use a [V1 image](../../../os/README.md#flashing-an-existing-image) for the original STEMlab 125-14.
 
 The example drives both outputs. Connect OUT1 to IN1 and OUT2 to IN2. Check both
 input ranges before starting.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/red-pitaya/adc-dac-bram/stemlab-125-14.mk HOST=192.168.1.100

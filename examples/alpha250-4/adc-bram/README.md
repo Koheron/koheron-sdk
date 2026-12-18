@@ -11,9 +11,9 @@ Use the [ALPHA250-4 V1.0 image](../../README.md#v10-sd-images).
 Open `http://<board-ip>/koheron/` and click **Run** next to
 `adc-bram` under **Installed instruments**.
 
-The [plotting example](test.py) selects the external reference clock. Connect a
-suitable reference first. For a different clock configuration, adapt the example
-before running it.
+The [plotting example](test.py) expects an external 10 MHz reference.
+To use the onboard oscillator, change `driver.set_reference_clock(0)` to
+`driver.set_reference_clock(2)` in `test.py`.
 
 ## Compare four traces
 
@@ -21,7 +21,7 @@ Apply a periodic signal to IN0. The example selects 250 MS/s and plots all four
 traces. Split the same signal between two inputs to compare their timing. Press
 Ctrl+C to finish.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make test CFG=examples/alpha250-4/adc-bram/config.mk HOST=192.168.1.100
@@ -42,7 +42,7 @@ trigger between the reads replaces the event you are trying to compare.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250-4/adc-bram/config.mk HOST=192.168.1.100

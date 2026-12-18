@@ -7,18 +7,20 @@ Zynq boards.
 first stable V1 release. The default branch is `V1`.
 
 Boards ship with V0.
-Use a V1 OS image for V1 instruments; it does not run V0 instruments. See
+V1 instruments require a V1 OS image. V0 instruments require V0. See
 [migration](MIGRATING.md) or [staying on 0.x](#staying-on-0x).
+
+[Choose an instrument](examples/README.md) or [download a V1.0 SD image](examples/README.md#v10-sd-images).
+The prebuilt images run without Vivado or Vitis.
 
 ## Requirements
 
 Reference host: **Ubuntu 24.04** with **Vivado/Vitis 2025.1**, including board
 files and licenses. Install Xilinx tools separately. `make setup` installs the
 remaining host dependencies, Python environment, Docker and builder images.
-For newer Vivado/Vitis releases, set `VIVADO_VERSION=...`.
-
-[Choose an instrument](examples/README.md) by board and measurement. Each guide
-includes the connections, a first experiment and the expected result.
+For example, to select an installed 2026.1 toolchain, run
+`make doctor TARGET=image VIVADO_VERSION=2026.1 CFG=examples/alpha250/fft/config.mk`
+and pass the same version to the build.
 
 ## Quick start
 

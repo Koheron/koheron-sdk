@@ -43,6 +43,25 @@ Download the ZIP for your board, then follow the [flashing instructions](../os/R
 | [ALPHA250](https://assets.koheron.com/sdk/images/koheron-alpha250_v1.0.zip) | FFT | ADC/DAC BRAM and DMA, phase-noise analyzer |
 | [ALPHA250-4](https://assets.koheron.com/sdk/images/koheron-alpha250-4_v1.0.zip) | FFT | ADC BRAM |
 
+## DMA memory
+
+The V1.0 ALPHA images above already reserve the DMA buffer. On an older or
+custom image, run these checks **on the board** before starting a DMA instrument.
+
+```sh
+ls /proc/device-tree/reserved-memory/dma-buffer@*/no-map
+sudo grep 'System RAM' /proc/iomem
+```
+
+| Board | Expected node | Last System RAM address |
+| --- | --- | --- |
+| 512 MiB ALPHA and STEMlab boards | `dma-buffer@18000000` | `17ffffff` |
+| STEMlab PRO Z7020 Gen 2 with 1 GiB | `dma-buffer@20000000` | `1fffffff` |
+
+If the node is missing or System RAM overlaps the buffer, install the current
+[board image](../os/README.md) and reboot. An instrument upload cannot change
+the [memory reserved at boot](../os/tests/dma-reservation/README.md).
+
 ## ALPHA15
 
 For a quick look at a signal, start with the [signal analyzer](alpha15/signal-analyzer/).

@@ -22,8 +22,7 @@ Open `http://<board-ip>/koheron/` and click **Run** next to
 Connect DAC0 to ADC0 and DAC1 to ADC1. The check drives both outputs. Disconnect
 other equipment from the outputs before running it.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
 
 ## Check the loopback
 
@@ -31,7 +30,7 @@ Use matching cables. The script selects the 2.048 V range and checks both
 channels, their difference and their sum. It clears waveform memory and stops
 DMA when it finishes.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make koheron_python
@@ -55,7 +54,7 @@ amplitudes. These checks verify routing and data transfer, not calibration.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha15/adc-dac-dma/config.mk HOST=192.168.1.100

@@ -16,14 +16,11 @@ other equipment from the outputs before running it.
 
 ## Check both channels
 
-The script sweeps 12 tones on both input ranges and checks the first capture
-after each waveform change. A successful run confirms that both inputs see the
-expected tones.
+The script tests 12 tones on both inputs at 2.048 V and 8.192 V.
 
-For your own measurements, remember that each `get_adc(channel)` call triggers
-a new capture. Two successive calls read different acquisitions.
+Each `get_adc(channel)` call starts a new capture, even when switching channels.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make koheron_python
@@ -45,7 +42,7 @@ captures in `tmp/tests/alpha15-bram/`. To shorten the first run, add
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha15/adc-dac-bram/config.mk HOST=192.168.1.100

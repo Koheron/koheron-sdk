@@ -11,14 +11,13 @@ Use the [ALPHA250 V1.0 image](../../README.md#v10-sd-images).
 Open `http://<board-ip>/koheron/` and click **Run** next to
 `phase-noise-analyzer` under **Installed instruments**.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
 
 ## Make a line appear at 1 kHz
 
 Use one coaxial cable. The DAC runs at full digital amplitude. **The modulation
 depth controls phase in degrees**, so reducing it will not reduce the carrier
-level. Check the input limit and add attenuation as needed.
+level. Attenuate the signal if its peak voltage exceeds the input range.
 
 1. Open `http://<board-ip>/`. With DAC0 muted, connect OUT0 to IN0.
 2. Select ADC0 and RF mode. Set **Local Oscillator** to 10 MHz.
@@ -35,7 +34,7 @@ but cannot tell you the noise of an independent oscillator.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250/phase-noise-analyzer/config.mk HOST=192.168.1.100

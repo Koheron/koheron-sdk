@@ -5,8 +5,7 @@ The example shows where to wire a digital signal path in the FPGA.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
 Leave the outputs disconnected from other equipment while experimenting. This
 example provides a starting design without a measurement interface.

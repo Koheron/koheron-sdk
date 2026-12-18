@@ -10,8 +10,8 @@ drift and higher-frequency tones on the same plot.
 Use the [ALPHA15 V1.0 image](../../README.md#v10-sd-images).
 This instrument starts automatically on first boot.
 
-Choose an input range that covers the signal. To compare two inputs, select
-their difference or sum and use matching ranges.
+Start on the 8 V range. Switch to 2 V only if the signal fits that range.
+Use the same range on both inputs for sum and difference.
 
 ## See a shared tone cancel
 
@@ -33,7 +33,7 @@ For a trace of samples over time, use [block RAM](../adc-dac-bram/) instead.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha15/signal-analyzer/config.mk HOST=192.168.1.100

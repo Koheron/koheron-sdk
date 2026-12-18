@@ -13,16 +13,14 @@ helps reveal noise added along the way.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
-Use a stable source within the board’s input limits.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
+Use one 10 MHz source and a two-way splitter so both inputs share the same carrier.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/alpha250-4/phase-noise-analyzer/config.mk HOST=192.168.1.100

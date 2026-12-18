@@ -14,8 +14,7 @@ Open `http://<board-ip>/koheron/` and click **Run** next to
 Connect DAC0 to ADC0 and DAC1 to ADC1. The check drives both outputs. Disconnect
 other equipment from the outputs before running it.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
 
 ## Check the loopback
 
@@ -23,7 +22,7 @@ The script plays a low-level pseudorandom waveform and compares its delay across
 300 starts per input. Look for a repeatable delay across all five windows. The
 script ends by playing zeros.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make koheron_python
@@ -46,7 +45,7 @@ with count 300.
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250/adc-dac-dma/config.mk HOST=192.168.1.100

@@ -6,12 +6,11 @@ second to the computer.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/alpha15/decimator/config.mk HOST=192.168.1.100

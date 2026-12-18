@@ -14,7 +14,7 @@ This instrument starts automatically with the default image.
 Read a snapshot of the instrument log. The [program](main.cpp) writes `Server alive` once a second after initialization. This confirms that the main loop
 runs. It does not test the PMOD serial ports.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make logs HOST=192.168.1.100
@@ -22,7 +22,7 @@ make logs HOST=192.168.1.100
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/kria-kr260/test/config.mk HOST=192.168.1.100

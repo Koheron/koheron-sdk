@@ -9,8 +9,8 @@ you inspect another input. This works best with a steady, repeatable signal.
 Use the [ALPHA250-4 V1.0 image](../../README.md#v10-sd-images).
 This instrument starts automatically on first boot.
 
-Use an external source within the input ratings. This board has four RF inputs
-and no RF signal generator.
+Use an external sine generator and a two-way splitter. The ALPHA250-4 has
+four RF inputs and no RF generator.
 
 ## Compare two paths
 
@@ -32,7 +32,7 @@ all four inputs, use [four-channel BRAM](../adc-bram/).
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250-4/fft/config.mk HOST=192.168.1.100

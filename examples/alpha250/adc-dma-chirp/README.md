@@ -6,18 +6,16 @@ Python compares the recording with the calculated sweep.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
 Connect OUT0 directly to IN0 with 50 Ω coax. The script drives the DAC at full
 digital amplitude. Allow about 2 GiB of free computer memory.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100

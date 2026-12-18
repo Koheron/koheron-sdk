@@ -6,15 +6,14 @@ sets the output frequency.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board. The command below targets the original STEMlab 125-14.
+Use a [V1 image](../../../os/README.md#flashing-an-existing-image) for the original STEMlab 125-14.
 
-Connect the outputs to suitable oscilloscope inputs. Check the input ratings and
-attenuation before enabling the instrument.
+Connect OUT1 to oscilloscope channel 1 and OUT2 to channel 2. Use the same
+attenuation on both channels and stay below the scope’s input limit.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/red-pitaya/dual-dds/stemlab-125-14.mk HOST=192.168.1.100

@@ -6,16 +6,15 @@ measurement provides the reference for magnitude and phase.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board. The command below targets the original STEMlab 125-14.
+Use a [V1 image](../../../os/README.md#flashing-an-existing-image) for the original STEMlab 125-14.
 
-This instrument needs [reserved DMA memory](../../../os/tests/dma-reservation/README.md).
-If you use an older image with a reusable CMA pool, update the boot image first. Check the device and receiver limits. The
-level in dBFS describes digital amplitude, not calibrated power.
+[Check DMA memory](../../README.md#dma-memory) on older or custom images.
+The source setting is relative to digital full scale. Measure the voltage
+across the intended load before connecting the device.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/red-pitaya/vector-network-analyzer/stemlab-125-14.mk HOST=192.168.1.100
@@ -23,7 +22,7 @@ make deploy CFG=examples/red-pitaya/vector-network-analyzer/stemlab-125-14.mk HO
 
 ## Measure a filter
 
-Open `http://<board-ip>/` and start at a low source level. Use the same
+Open `http://<board-ip>/` and set **Source** to −40 dBFS. Use the same
 cables for both measurements.
 
 | Step | Connections | Action |

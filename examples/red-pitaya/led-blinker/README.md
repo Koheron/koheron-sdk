@@ -6,15 +6,15 @@ external equipment.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board. The command below targets the original STEMlab 125-14. For Gen 2, replace
+Use a [V1 image](../../../os/README.md#flashing-an-existing-image) for the original STEMlab 125-14.
+For Gen 2, replace
 `stemlab-125-14.mk` with the [selector for your model](../../README.md#red-pitaya).
 
 No external wiring is needed.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/red-pitaya/led-blinker/stemlab-125-14.mk HOST=192.168.1.100

@@ -16,11 +16,9 @@ other equipment from the outputs before running it.
 
 ## Check both channels
 
-The script verifies both inputs at 200 and 250 MS/s, including the first capture
-after changing the waveform. A successful run confirms that both inputs see the
-expected tones.
+The script tests 12 tones from 1 to 80 MHz at both 200 and 250 MS/s.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make koheron_python
@@ -42,7 +40,7 @@ captures in `tmp/tests/alpha250-bram/`. To shorten the first run, add
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250/adc-dac-bram/config.mk HOST=192.168.1.100

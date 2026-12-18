@@ -6,16 +6,15 @@ frequency at zero input and the gain sets the sensitivity.
 
 ## Before you start
 
-Use a [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
-board.
+Boot the [V1 image](../../README.md#v10-sd-images) for your board.
 
-The [example](test.py) selects an external reference clock and programs channel
-0 with a 10 MHz offset and gain 4. Supply the reference before starting. The
-output remains active when the script exits.
+Connect a 10 MHz external reference or change `driver.set_reference_clock(0)`
+to `driver.set_reference_clock(2)` in [test.py](test.py) for the onboard oscillator.
+DAC0 stays active after the script exits.
 
 ## Deploy the instrument
 
-From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+From the [SDK root](../../../README.md#requirements), replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make deploy CFG=examples/alpha15/vco/config.mk HOST=192.168.1.100
@@ -23,9 +22,9 @@ make deploy CFG=examples/alpha15/vco/config.mk HOST=192.168.1.100
 
 ## Observe frequency changes
 
-Connect a control voltage to ADC0 and monitor DAC0 with an oscilloscope. Run the
-example and vary the input within the board ratings. The waveform period should
-change.
+Monitor DAC0 with an oscilloscope. With ADC0 near zero, the example sets
+a 10 MHz carrier (100 ns period) and gain 4. A small change in ADC0 voltage
+should change the period.
 
 ```sh
 make test CFG=examples/alpha15/vco/config.mk HOST=192.168.1.100

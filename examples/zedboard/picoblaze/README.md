@@ -9,8 +9,8 @@ Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your
 Open `http://<board-ip>/koheron/` and click **Run** next to
 `picoblaze` under **Installed instruments**.
 
-Install the [Open PicoBlaze Assembler](https://kevinpt.github.io/opbasm/) and
-make sure `opbasm` is on your PATH.
+Install the [Open PicoBlaze Assembler](https://kevinpt.github.io/opbasm/).
+Run `opbasm --help` to verify that the shell can find it.
 
 ## Check the adder
 
@@ -36,7 +36,7 @@ Expect `0 2`, `1 3`, …, `99 101`. If no hex file appears, check that
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/zedboard/picoblaze/config.mk HOST=192.168.1.100

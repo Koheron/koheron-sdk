@@ -37,7 +37,7 @@ To inspect modulation just 1 kHz away from a carrier, switch to the
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/alpha250/fft/config.mk HOST=192.168.1.100

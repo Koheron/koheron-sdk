@@ -16,7 +16,7 @@ No external wiring is needed.
 The script prints `42` from the server and then writes increasing values to the
 LEDs. Watch for the binary counting pattern. The lower bits change fastest.
 
-From the SDK root, substitute your board’s address.
+Replace `192.168.1.100` with your board’s IP.
 
 ```sh
 make test CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
@@ -24,7 +24,7 @@ make test CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
 
 ## Build from source
 
-To deploy local changes, run this from the [SDK root](../../../README.md#requirements).
+Deploy local changes from the [SDK root](../../../README.md#requirements).
 
 ```sh
 make deploy CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
