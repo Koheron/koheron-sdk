@@ -8,7 +8,7 @@ import yaml
 import server
 
 # Import the standalone schema without initializing the Python client package.
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'python', 'koheron'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'python', 'koheron_sdk'))
 from memory_schema import parse_int, range_literal, size_bytes
 
 def write_if_changed(path, text):

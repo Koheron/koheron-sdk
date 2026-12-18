@@ -2,7 +2,8 @@
 
 Build with `make CFG=examples/alpha250/adc-dac-dma/config.mk`.
 The routed timing check is mandatory for this instrument.
-Run `make koheron_python` to install the shared DMA upload helper.
+Run `make koheron_python` to install `koheron==1.0.0`. The
+[DMA upload helper](../../koheron_examples/dac_upload.py) ships with the examples.
 
 `test.py` and `bode_analyzer.py` upload packed `uint32` waveforms using
 `set_dac_data_chunk(offset, data)`. Offsets count words, and each 128 KiB chunk
@@ -23,7 +24,7 @@ limit and close the connection. The shared fixed command buffer is unchanged.
 Local upload regressions (the C++ tests need the SDK compiler dependencies):
 
 ```sh
-PYTHONPATH=python .venv/bin/python3 -m unittest discover -s python/tests -p test_dma_upload.py
+.venv/bin/python3 -m unittest discover -s python/tests -p test_dma_upload.py
 CXX=g++-15 python3 -m unittest discover -s server/tests -p test_dma_upload.py
 CXX=g++-15 python3 -m unittest discover -s server/tests -p test_driver_locking.py
 ```

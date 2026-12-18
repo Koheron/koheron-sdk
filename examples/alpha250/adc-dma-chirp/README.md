@@ -64,7 +64,7 @@ then run the test with your board's address:
 make test CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100
 ```
 
-Dependencies are the SDK's Python client, NumPy, SciPy and Matplotlib. The
+Dependencies are `koheron==1.0.0`, NumPy, SciPy and Matplotlib. The
 script explicitly selects 250 MS/s, captures once, downloads the record in
 256 KiB blocks, reconstructs the reference and plots the response. Computing
 the reference and FFTs happens on the host. Allow approximately 2 GiB of free

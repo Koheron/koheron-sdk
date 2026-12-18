@@ -2,6 +2,7 @@ NAME := adc-stream-to-disk
 VERSION := 0.1.0
 
 BOARD_PATH := $(SDK_PATH)/boards/alpha15
+OVERRIDE_DTSI := $(SDK_PATH)/fpga/axi_dma_mmio.dtsi
 MEMORY_YML = $(PROJECT_PATH)/memory.yml
 XDC += $(SDK_PATH)/boards/alpha15/config/ports.xdc
 

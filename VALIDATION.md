@@ -1,155 +1,178 @@
 # V1.0 release validation
 
-## Ubuntu 26.04 and Vivado/Vitis 2026.2
+V1.0 is a source release. The [release notes](RELEASE_NOTES.md) compare it
+with V0. The image checksums below identify test builds. Hardware coverage
+varies by board. The original image tests used the in-tree client.
+The Python client retest below used the published package.
 
-The 15–16 December 2026 builds used Ubuntu 26.04.1, Vivado/Vitis 2026.2
-build 6713330 and the SDK Docker builders. The image table identifies each
-source revision. These are development images built before tagging V1.0.
-
-### Build and simulation checks
-
-- `make check` passed 52 configurations and 179 host tests.
-  Of 35 root filesystem tests, 33 passed and two were skipped.
-  `make doctor TARGET=image` passed all nine default configurations.
-- Built Linux 6.18.40 for ARM and ARM64 from AMD's
-  `xlnx_rebase_v6.18_LTS_2026.2` at `85261a88dc955839e3dabe5339b3a8d86ec545db`.
-  The KR260 kernel symbol map included the AMD AXI I3C master driver.
-- Built U-Boot from `xilinx_v2026.2` for all nine presets and 2026.2 Trusted
-  Firmware-A for KR260. The Cadence I²C transfer loop matched the regression
-  fixture. The board and PL device trees still use the 2026.1 HSI generator.
-- XSim passed 12 FFT accumulator profiles with Floating-Point 7.2, including
-  stalls and 8192-bin frames, both Red Pitaya phase-noise prefilter widths,
-  six ALPHA250 BRAM cases and five ALPHA250 DMA cases.
-
-Vivado 2026.2 also exported the standalone accumulator IP for
-`xc7z020clg400-2`. The archive passed `unzip -t`.
-
-A follow-up run on Ubuntu 24.04 passed 52 configurations and 186 host tests,
-including offline recovery of a virtual environment with a broken Python
-link. The KR260 Docker build switched TF-A from 2026.1 to 2026.2 and back
-to 2026.1. Each shared `bl31.elf` matched the selected release's build output.
-Repeating the final build reused the ELF.
-
-An isolated parallel overlay build with test ZIPs kept the project's default
-instrument when the board cache contained an older copy. Reordering the
-selection reused the tar archive. Replacing or removing an extra instrument
-rebuilt it with the expected contents.
-
-An isolated ALPHA250 FFT `make os` run skipped boot files and the instrument
-ZIP to exercise the management targets. It built the three ARM binaries and
-dashboard from cached web dependencies and reused the outputs on a second run.
-In a temporary Git repository, the image manifest and board release file
-reported `none` for an untagged commit and picked up its tag on the next build.
-
-Using existing hardware exports and Vivado/Vitis 2025.1, changing
-`BOOT_MEDIUM` from `mmcblk0` to `mmcblk1` regenerated the ALPHA250 FFT
-device tree. The compiled DTB contained `root=/dev/mmcblk1p2`. Switching
-`VITIS_PATH` to another path to the same installation rebuilt KR260 PMU
-firmware. Repeating each build reused its outputs.
-
-A separate original STEMlab 125-14 LED blinker build generated a fresh XSA,
-device tree, PL overlay, first-stage bootloader and `boot.bin`. It passed
-timing with 12.116 ns setup slack and 0.050 ns hold slack.
-
-### Routed timing
-
-The builds used `ENFORCE_TIMING=1`. Values are worst setup and hold slack
-in nanoseconds. Each final report also passed the pulse-width check.
-These results cover the specified constraints. External converter interface
-timing still needs separate verification.
-
-| Board or preset | Instrument | Setup (ns) | Hold (ns) |
-| --- | --- | ---: | ---: |
-| alpha250 | fft | 0.119 | 0.005 |
-| alpha250 | phase-noise-analyzer | 0.061 | 0.030 |
-| alpha250 | adc-dac-bram | 0.019 | 0.013 |
-| alpha250 | adc-dac-dma | 0.153 | 0.014 |
-| alpha15 | signal-analyzer | 0.134 | 0.040 |
-| alpha15 | adc-dac-bram | 0.058 | 0.058 |
-| alpha15 | adc-dac-dma | 0.116 | 0.036 |
-| alpha250-4 | fft | 0.189 | 0.035 |
-| alpha250-4 | adc-bram | 0.111 | 0.043 |
-| kria-kr260 | test | 5.876 | 0.011 |
-| zedboard | led-blinker | 13.757 | 0.031 |
-| zedboard | picoblaze | 12.502 | 0.034 |
-| stemlab-125-14-gen2 | fft | 0.517 | 0.008 |
-| stemlab-125-14-gen2 | phase-noise-analyzer | 0.253 | 0.015 |
-| stemlab-125-14-pro-gen2 | fft | 0.517 | 0.008 |
-| stemlab-125-14-pro-gen2 | phase-noise-analyzer | 0.253 | 0.015 |
-| stemlab-125-14-pro-z7020-gen2 | fft | 0.438 | 0.009 |
-| stemlab-125-14-pro-z7020-gen2 | phase-noise-analyzer | 0.500 | 0.008 |
-| stemlab-125-14 | fft | 0.517 | 0.008 |
-| stemlab-125-14 | phase-noise-analyzer | 0.253 | 0.015 |
-
-The ALPHA15 results include the timing changes from `5a1d378e`, now in a
-separate PR. BRAM passed after changing the implementation strategy. ALPHA15
-DMA registers DAC data before capture, adding one 240 MHz cycle (4.17 ns).
-Confirm the latency and sample alignment on hardware.
-
-The ALPHA250 FFT passed with just 0.005 ns hold slack. Recheck timing on
-the tagged build. Vivado also reported six BD 41-1347 reset warnings on
-ALPHA250 DMA. The reset pulser registers its output on the ADC clock.
-Confirm reset and acquisition behavior on hardware.
-
-### SD image verification
-
-The host lacked QEMU binfmt registration. The builds registered QEMU in
-a temporary user and mount namespace for the ARM and ARM64 chroots.
-For a standard installation, install `qemu-user-binfmt` on the host.
-
-On ALPHA15 and ZedBoard, two parallel `install -D` commands raced to create
-`etc/nginx`. After adding explicit `mkdir -p` steps, both builds started
-from empty overlays and passed. The regression test checks directory
-creation, installed contents and modes.
-
-For each archive, the manifest matched the board, project, kernel,
-U-Boot and Vivado versions. The partition table had two non-overlapping
-partitions within the image. Each decompressed image matched its embedded
-SHA-256. Checksums below cover the raw image inside each ZIP.
-
-| Image | Commit | SHA-256 of .img |
+| Board | Evidence | Next hardware check |
 | --- | --- | --- |
-| `alpha15-signal-analyzer` | `a7a6a9ed336d` | `24db89dfdb11eeb6e980cfc4c47c1f3bb8082723451f2764b934cb86656f093f` |
-| `alpha250-4-fft` | `5a1d378e3e6e` | `6ac3312b5265a159f3e4aa3e2b60b026f986969f15f6c1460a7be96f107922c9` |
-| `alpha250-fft` | `bd4a74d932d6` | `af9a9f5c85a55abe47a5929516659175bcc596e3e5e30eea0251de86a27a7184` |
-| `kria-kr260-test` | `603011884b0c` | `28a8e9f3ae4e886c5e257a50782cf5e3a5aed7d906fa36b3f1c096bfb52a3b84` |
-| `red-pitaya-gen2-fft` | `5a1d378e3e6e` | `5d661c0b79382526e88c9309b23b6d387d0afd9a0947171b54e7d4a2191993a4` |
-| `red-pitaya-pro-gen2-fft` | `5a1d378e3e6e` | `49697c82fc90ae6e2149ce0f62a2111b287b1909d65be544d041ea2ac8345688` |
-| `red-pitaya-pro-z7020-gen2-fft` | `603011884b0c` | `81f48706ecb9b6da5fb12ab94f267a2c521079abf8d00a6d4b2edb13501a8d5e` |
-| `red-pitaya-fft` | `bd4a74d932d6` | `7f17c7079ede58c2900a437040cb5af217d6a375f22dd16dcae46d0ef438d9c6` |
-| `zedboard-led-blinker` | `a7a6a9ed336d` | `64df165973baafb7872cd93a5e8de56787438adb969d6a4c7edc8c850622123f` |
+| STEMlab 125-14 PRO Gen 2 | Full preset built and SD readback verified | Physical validation deferred for V1.0 |
+| ALPHA15 | Earlier custom image booted and passed BRAM loopback. Updated analyzer server tested separately | Boot the standard preset with analyzer 0.1.2 and repeat raw capture, spectrum and loopback tests |
+| ALPHA250 | DMA, FFT and phase noise analyzer (PNA) tested with individual updates | Repeat on a fresh preset image and measure sustained sample coverage |
+| ALPHA250-4 | [Full preset](#alpha250-4-preset-at-4e12b5d5) booted and acquired all four inputs | Check channel mapping and amplitude with a known analog signal |
 
-### Original STEMlab 125-14 hardware
+## Host and image checks at `f94141b7`
 
-The SD card readback matched the `red-pitaya-fft` image from `bd4a74d932d6`.
-The board booted Ubuntu 26.04.1 with Linux `6.18.40-xilinx`, expanded the
-root partition and negotiated full-duplex gigabit Ethernet with its factory
-MAC. No systemd units failed. Management, HTTP, RPC and FFT redeployment
-passed. FFT acquisition returned ten distinct 1024-bin spectra at 125 MS/s.
-The phase-noise analyzer returned 16,385 finite bins over 180 segments with
-no additional DMA overruns.
+On Ubuntu 24.04, `make doctor TARGET=check` and `make check` passed
+(52 configurations and 175 host tests). [GitHub Actions](https://github.com/Koheron/koheron-sdk/actions/runs/50080424155)
+also passed the standalone C++ client suite.
 
-With OUT1 connected directly to IN1 in LV mode, three captures per tone
-peaked at bins 128 and 256 of a 2048-point FFT for 7.8125 and 15.625 MHz,
-respectively. The phase-noise `make test` measured 0.00500874 rad² against
-0.005 rad² expected (+0.17%) for 0.1 rad sinusoidal phase modulation at
-6103.515625 Hz. The FFT instrument was restored with both outputs muted.
+The clean V1 checkout used Vivado/Vitis 2025.1 and the Xilinx 2026.1 Linux
+and U-Boot sources. The following command built the Zynq-7010, 512 MiB
+[PRO Gen 2 variant](boards/red-pitaya/README.md#hardware-differences).
+The Zynq-7020, 1 GiB model has a separate preset.
 
-The eight other 2026.2 images still need physical checks. The following earlier
-results apply only to their recorded revisions.
+```sh
+MAKEFLAGS='VIVADO_VERSION=2025.1 ENFORCE_TIMING=1' N_CPUS=6 ./build.sh red-pitaya-pro-gen2
+```
 
-## Earlier candidate
+| Instrument | Worst setup slack | Worst hold slack |
+| --- | ---: | ---: |
+| FFT 0.3.0 (default) | +0.691 ns | +0.014 ns |
+| PNA 1.3.3 | +0.556 ns | +0.014 ns |
 
-The previous candidate was V1 commit `199b8abb`. Since the initial candidate at
-`77861da8`, the only source change is the web test dependency update to
+Both designs passed routed timing for the constrained paths. Some external
+converter delays remain unconstrained. See the [FFT guide](examples/red-pitaya/fft/README.md).
+The partition layout, boot files and both embedded instrument packages
+were checked. The raw image in `red-pitaya-pro-gen2-fft.zip` and the full
+291,504,128-byte region read back from the card matched SHA-256
+`7fe98328a07805cd9631774bc43e7f8ffa8baa34832dc6f2a8db53b24ac041bd`.
+Physical boot has yet to be tested.
+
+## ALPHA250-4 preset at `4e12b5d5`
+
+The [documentation merge](https://github.com/Koheron/koheron-sdk/commit/4e12b5d5a2cb6d996a78c5c60dd755d5d79009b3)
+left the build inputs unchanged from `f94141b7`. A clean checkout built
+the standard preset with Vivado/Vitis 2025.1 and enforced routed timing.
+
+| Instrument | Worst setup slack | Worst hold slack |
+| --- | ---: | ---: |
+| FFT 0.2.1 (default) | +0.189 ns | +0.018 ns |
+| ADC BRAM 0.2.1 | +0.064 ns | +0.067 ns |
+
+Vivado warned about two pin assignments for the unused `adc0_clk_in`
+interface. Both designs placed the active `adc1_clk_in` and `clk_gen_in`
+pairs on their assigned pins. All three bootloader DDR initialization
+tables matched ALPHA250's. All seven FFT workspace tests passed.
+
+- ZIP SHA-256 for `alpha250-4-fft.zip` was
+  `4aa6d89537f38e14b1e5662d67968dae3af40ba498b98ff17dd5ad5fe6d19b39`.
+- The raw image and 291,504,128-byte SD readback matched SHA-256
+  `6a9ce3b03844a76a8f24426fb0ccc9a1e884ec36cabc98e0d080038b945ea50b`.
+
+The board booted, negotiated Gigabit Ethernet and expanded the root
+filesystem to 59 GiB. Both installed instrument ZIPs matched the build.
+The management API and FFT web page responded.
+
+### Supply limit and concurrent acquisition
+
+With the bench supply limited to 1 A, the board reset twice during
+concurrent memory and FFT tests. The last reset set the power-on reset
+bit in `REBOOT_STATUS`. After the operator raised the limit to 2 A and
+rebooted, the same workload and an extended run passed. The supply voltage
+and current were not logged, so the cause of the resets remains unconfirmed.
+
+- The memory test wrote and verified a 192 MiB userspace allocation in
+  162 passes using constant, alternating and address-dependent patterns.
+- At 250 MS/s per ADC, both FFT engines returned 768 finite spectra per
+  input across four inputs. Each group of 12 contained 12 distinct spectra.
+  All 89 status polls showed the same server invocation and zero restarts.
+- After switching to ADC BRAM, 24 triggers produced 24 distinct captures
+  of 65,536 samples per input. FFT was restored and all four inputs
+  returned fresh spectra again. The boot ID stayed unchanged and the
+  kernel journal reported no errors.
+
+These tests checked acquisition and stability. No known analog stimulus
+was used to verify physical channel mapping or absolute amplitude.
+
+### Python client retest
+
+With `koheron==1.0.0` installed from PyPI, `make status` and `make logs`
+returned the running FFT instrument status and recent logs. The
+[FFT example](examples/alpha250-4/fft/python/fft.py) read 12 distinct,
+finite spectra from each engine at 250 MS/s without changing the selected
+channel or redeploying the instrument. This read-only check covered ADC0
+and ADC2. The four-input tests above used the original client.
+
+## Hardware tests on earlier builds
+
+### ALPHA15 custom image and analyzer update
+
+The image from `a08c82c4daf4` included signal analyzer and standalone
+decimator 0.1.1, plus BRAM 0.2.0 from `b5373f345a9b` and DMA 0.2.1 from
+`65b9a81a9c13`. The standard ALPHA15 preset omits the standalone decimator.
+The raw image and SD readback matched SHA-256
+`b66ec5bdf83f7282ae084ba0a145585b5c2ddca4487ec9c4fd6a089a90c597b9`.
+
+The [ADC delay group fix](https://github.com/Koheron/koheron-sdk/pull/921)
+placed the controller and all five input delays in one clock region in
+both routed designs. The following checks ran on the board.
+
+- Ethernet negotiated 1 Gbit/s and acquired a DHCP lease. The root filesystem
+  grew to 59 GiB. Both ADC calibrations passed and no systemd units failed.
+- After about six seconds of warmup, all three analyzer bands advanced
+  across ten polls with finite data. With a nominal 0.128 V RMS digital
+  stimulus crossing the old signed limits, the low and middle bands read
+  0.12585–0.12831 V RMS. The standalone decimator was built and simulated
+  but still needs a functional test on hardware.
+- With DAC0 connected to ADC0 and DAC1 to ADC1, all 96 BRAM captures passed
+  while swapping the two tones. The unwanted tone stayed below −86 dBc.
+
+For [the raw capture fix](https://github.com/Koheron/koheron-sdk/pull/922),
+the updated server temporarily ran with the 0.1.1 FPGA. The
+[DMA freshness check](examples/alpha15/signal-analyzer/README.md#raw-dma-capture-check)
+verified all 30 million words on the first reads after switching between
+sum, difference and ADC0. Hardware timeouts were not injected. The original
+server was restored and all three bands resumed publishing.
+
+### ALPHA250 instrument tests
+
+With each DAC connected to its matching ADC, the
+[trigger change](https://github.com/Koheron/koheron-sdk/pull/913) and
+[DMA overlay update](https://github.com/Koheron/koheron-sdk/pull/914)
+gave a consistent 34-sample delay across 600 starts. All 12 short transfers
+passed, and both channels returned 256 correct blocks each. Across 40 PNA
+spectra at 200 and 250 MS/s, the peak stayed at bin 64.
+
+With a temporary [carrier power update](https://github.com/Koheron/koheron-sdk/pull/918),
+mean PNA power agreed with integrated FFT power within 0.010 dB across
+four coherent tones, two sample rates and both ADCs. This checks relative
+scaling with the same ADC calibration. Absolute power accuracy and
+multi-tone behavior remain unverified.
+
+An earlier [Red Pitaya coverage test](server/drivers/phase-noise/tests/critical-path-validation.md)
+at `bf41e191` reported ring overruns at CIC 20 and full unique-sample
+coverage at CIC 50. Valid spectra alone cannot establish continuous
+capture. Track sustained throughput separately in
+[issue #810](https://github.com/Koheron/koheron-sdk/issues/810).
+
+## Validating additional images
+
+1. Select the board preset with `./build.sh --list` and use the
+   [documented toolchain](RELEASE_NOTES.md#toolchains-and-defaults).
+   Repeat affected checks if the inputs change.
+2. Build the selected presets from a clean checkout of the release tag.
+   Verify the commit and tag in each manifest. Record separate SHA-256
+   checksums for the distributed ZIP and its raw image.
+3. For each image, record the board variant and image digest alongside
+   first boot, root partition growth, Ethernet, management status and the
+   default instrument's RPC and web results. Verify the factory MAC on
+   STEMlab. Deploy an instrument and record the applicable hardware test.
+   See [deployment and test commands](docs/development.md#deployment-and-logs).
+
+## Earlier validation records
+
+The November candidate was V1 commit `199b8abb`. Since the initial candidate at
+`77861da8`, the only source change was the web test dependency update to
 `undici` 8.12.3. [Dependency update #905](https://github.com/Koheron/koheron-sdk/pull/905)
 
-The initial checks were run on 23 November 2026 on Ubuntu 24.04 with
+The November host and image checks ran on 23 November 2026 on Ubuntu 24.04 with
 Vivado/Vitis 2025.1 and the SDK Docker builders. The release name follows
 `V0.24` and the SDK image version is already `1.0`. The Python package uses
 `1.0.0`. [Candidate source](https://github.com/Koheron/koheron-sdk/tree/199b8abb1388a41018c113a6877f713ab5e0d3d0)
 
-## Host and simulation checks
+### Host and simulation checks
 
 | Check | Result |
 | --- | --- |
@@ -181,7 +204,7 @@ All seven ALPHA250-4 FFT workspace tests passed on `199b8abb`, covering the
 four-input and two-engine mapping, control tuple, and selected-pair frequency
 grid. [ALPHA250-4 FFT host checks](examples/alpha250-4/fft/README.md#host-checks)
 
-## Image builds
+### Image builds
 
 All four configurations passed `make doctor TARGET=image`. The images were
 built directly with `make -j8 N_CPUS=8 CFG=… image`. The ALPHA15 and
@@ -204,7 +227,7 @@ The ALPHA15 image contains the signal analyzer. The full `./build.sh alpha15`
 preset also bundles `adc-dac-bram` and `adc-dac-dma`. The ALPHA250-4 image
 contains FFT, and the full `./build.sh alpha250-4` preset also bundles `adc-bram`.
 
-## Release preparation checks
+### Release preparation checks
 
 On 15 December 2026, the working tree based on `199b8abb` included fixes to
 hardware test selection, instrument names, host dependencies, deployment
@@ -221,11 +244,11 @@ All nine presets resolved their default and bundled instruments with
 SHA-256 values. These archives predate the fixes above. The ALPHA250 preset
 adds phase-noise-analyzer, adc-dac-bram and adc-dac-dma to FFT. The original
 STEMlab preset adds phase-noise-analyzer to FFT. Full preset builds and
-physical tests were still open at that point.
+physical tests were pending at that point.
 
-## Physical hardware
+### Physical hardware
 
-The November candidate had no recorded physical boot or instrument tests. Earlier
+Physical boot and instrument tests were pending at `199b8abb`. Earlier
 [Red Pitaya runtime measurements](os/api/tests/native-runtime-evidence.md)
 apply to their recorded revisions.
 
@@ -236,20 +259,13 @@ for the subsequent startup and three-band checks.
 [ALPHA15 loopback record #681](https://github.com/Koheron/koheron-sdk/pull/681),
 [Shared zero-copy fix #688](https://github.com/Koheron/koheron-sdk/pull/688)
 
-ALPHA250-4 needs a fresh boot with the updated DDR initialization and live
-FFT acquisition on all four inputs across both ADC pairs. The current
+At that point ALPHA250-4 still needed a fresh boot with the updated DDR
+initialization and live acquisition on both ADC pairs. The November
 candidate's generated DDR configuration and all three first-stage bootloader
 DDR register tables matched ALPHA250's.
 [DDR preset update #869](https://github.com/Koheron/koheron-sdk/pull/869)
 
-For each board image selected for release, record the image checksum and test
-first boot and root partition growth, management status, and the default
-instrument's RPC and web interface. On a STEMlab, check Ethernet startup with
-the factory MAC address. Record an instrument deployment and the result of
-the applicable hardware script on a test board. See the
-[deployment and test commands](docs/development.md#deployment-and-logs).
-
-## ALPHA15 hardware with Vivado/Vitis 2025.1
+### ALPHA15 hardware with Vivado/Vitis 2025.1
 
 On 17 December the ALPHA15 booted a separate image built from `f9b6dcf80949`
 on Ubuntu 24.04 with the 2025.1 tools. The SD readback matched the raw image
@@ -265,7 +281,7 @@ published finite, nonzero data within about six seconds of activation.
 In the original BRAM 0.1.0 loopback, two of 1,200 captures fell below
 35 dB SINAD near 3 MHz on the 2 V range.
 
-### BRAM 0.2.0 follow-up
+#### BRAM 0.2.0 follow-up
 
 The board received the [BRAM instrument](examples/alpha15/adc-dac-bram/README.md)
 from `b5373f345a9b` over Ethernet. The ZIP SHA-256 was
@@ -289,7 +305,7 @@ Median SINAD at 2.996 MHz remained lower on the 2.048 V range (47.7 and
 measurements include the DAC and analog loopback. Both DAC waveforms were
 cleared and Signal Analyzer was restored.
 
-### DMA 0.2.0 follow-up
+#### DMA 0.2.0 follow-up
 
 The original card image contains DMA 0.1.0. The board received the updated
 instrument ZIP from `1e4b7caca758` over Ethernet. Its SHA-256 was
@@ -305,12 +321,3 @@ about 0.288 and 0.287 Vpp, the difference 0.0013–0.0015 Vpp and the sum
 ranges, four channel modes and tones near 300 kHz and 1 MHz. Three instrument
 restarts with zeroed playback produced no repeated startup pattern. Signal
 Analyzer was restored and published all three bands.
-
-## Tag and artifact scope
-
-- Decide which board image presets, if any, to publish with `V1.0`. Use the
-  selected tag to build those artifacts so their manifests identify the release
-  commit and tag. Record SHA-256 checksums alongside the image archives.
-
-See the [release notes](RELEASE_NOTES.md) for changes and the
-[migration guide](MIGRATING.md) for V0 project ports.

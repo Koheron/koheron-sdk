@@ -5,8 +5,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[4]
-sys.path[:0] = [str(ROOT / 'python'), str(Path(__file__).resolve().parents[1] / 'python')]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'python'))
 from phase_noise_analyzer import PhaseNoiseAnalyzer, smooth_phase_psd_logfreq
 
 

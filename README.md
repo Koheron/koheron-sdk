@@ -3,7 +3,10 @@
 Build FPGA instruments, Linux images, C++ servers and web interfaces for Xilinx
 Zynq boards.
 
-**V1 is the default branch.** Boards ship with V0.
+[V1.0](https://github.com/Koheron/koheron-sdk/releases/tag/V1.0) is the
+first stable V1 release. The default branch is `V1`.
+
+Boards ship with V0.
 Use a V1 OS image for V1 instruments; it does not run V0 instruments. See
 [migration](MIGRATING.md) or [staying on 0.x](#staying-on-0x).
 
@@ -15,7 +18,7 @@ remaining host dependencies, Python environment, Docker and builder images.
 For an existing 2026.1 or 2025.1 installation, select its version explicitly,
 for example `make doctor TARGET=image VIVADO_VERSION=2026.1` or
 `MAKEFLAGS=VIVADO_VERSION=2025.1 ./build.sh alpha250`.
-See [release validation](VALIDATION.md) for the status of 2026.2 builds.
+See [2026.2 validation](docs/validation-2026.2.md) for build and hardware results.
 
 ## Quick start
 
@@ -31,6 +34,22 @@ Use `./build.sh --list` for other boards.
 
 See [OS images](os/README.md#flashing-an-existing-image) for installing the
 image. Boot the board and open `http://<board-ip>/` to use FFT.
+
+## Python examples
+
+The examples use the [`koheron` 1.0.0 package](https://pypi.org/project/koheron/1.0.0/)
+on Python 3.10 or later. `make setup` installs the client and example
+dependencies in `.venv`. To install just the Python environment or replace
+the client bundled with an earlier SDK checkout, run
+
+```sh
+make koheron_python
+.venv/bin/python -c "import koheron; print(koheron.__version__, koheron.__file__)"
+```
+
+Use `.venv/bin/python` to run scripts directly. `make test` selects the
+same environment. See the [development guide](docs/development.md#python-client)
+for client-only installation.
 
 ## Working on instruments
 
@@ -49,7 +68,7 @@ board support or default instrument changes.
 ## Documentation
 
 - [V1.0 release notes and migration impact](RELEASE_NOTES.md)
-- [Candidate validation and hardware coverage](VALIDATION.md)
+- [V1.0 validation and hardware coverage](VALIDATION.md)
 - [Development guide](docs/development.md): commands, configuration and tests.
 - [FPGA builds](fpga/README.md): bitstream and timing commands.
 - [OS images](os/README.md): image builds and installation.

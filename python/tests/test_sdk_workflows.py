@@ -1,5 +1,7 @@
 """Host workflow contracts: resolved settings, read-only diagnostics and checks."""
+import ast
 import contextlib
+import importlib
 import io
 import json
 import os
@@ -12,8 +14,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from koheron import check, doctor
-from koheron.diagnostics import Reporter
+import koheron
+from koheron_sdk import check, doctor
+from koheron_sdk.diagnostics import Reporter
 
 SDK = Path(__file__).resolve().parents[2]
 CFG = 'examples/red-pitaya/fft/stemlab-125-14.mk'
@@ -73,15 +76,13 @@ class MakeWorkflowTest(unittest.TestCase):
 
     def test_explicit_python_install_repairs_stale_stamps(self):
         requirements = self.root / '.requirements.stamp'
-        package = self.root / '.koheron-python.stamp'
         requirements.touch()
-        package.touch()
         options = ('-n', f'VENV={self.root}')
-        cached = self.make(*options, str(package))
+        cached = self.make(*options, str(requirements))
         self.assertNotIn('pip install', cached.stdout)
         repair = self.make(*options, 'python_requirements', 'koheron_python')
         self.assertEqual(repair.stdout.count('pip install -r '), 1)
-        self.assertEqual(repair.stdout.count('pip install ./python'), 1)
+        self.assertNotIn('pip install ./python', repair.stdout)
 
     def test_python_requirements_repairs_broken_interpreter_offline(self):
         venv = self.root / 'venv'
@@ -90,6 +91,8 @@ class MakeWorkflowTest(unittest.TestCase):
         python.symlink_to(self.root / 'removed-python')
         (self.root / 'make').symlink_to(SDK / 'make')
         (self.root / 'requirements.txt').touch()
+        (self.root / 'python').mkdir()
+        (self.root / 'python/requirements.txt').touch()
         stamp = venv / '.requirements.stamp'
         stamp.touch()
         previous = stamp.stat().st_mtime_ns
@@ -100,6 +103,19 @@ class MakeWorkflowTest(unittest.TestCase):
         self.assertGreater(stamp.stat().st_mtime_ns, previous)
         prefix = subprocess.check_output([python, '-c', 'import pip, sys; print(sys.prefix)'], text=True)
         self.assertEqual(Path(prefix.strip()), venv)
+
+    def test_examples_use_pinned_external_client(self):
+        pin = (SDK / 'python/requirements.txt').read_text().splitlines()
+        self.assertIn(f'koheron=={koheron.__version__}', pin)
+        self.assertFalse(Path(koheron.__file__).resolve().is_relative_to(SDK / 'python'))
+        # Import each example's client symbols without executing hardware scripts.
+        for script in (SDK / 'examples').rglob('*.py'):
+            for node in ast.walk(ast.parse(script.read_bytes(), filename=str(script))):
+                if isinstance(node, ast.ImportFrom) and (node.module or '').split('.')[0] == 'koheron':
+                    with self.subTest(script=script, module=node.module):
+                        module = importlib.import_module(node.module)
+                        for name in node.names:
+                            self.assertTrue(hasattr(module, name.name), name.name)
 
     def test_hardware_scripts_select_configured_instrument_and_host(self):
         for cfg in ('alpha15/vco/config.mk', 'red-pitaya/adc-dac/stemlab-125-14.mk'):

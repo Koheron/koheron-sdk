@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 SDK_PATH = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
-    "copy_instrument", SDK_PATH / "python/koheron/copy_instrument.py"
+    "copy_instrument", SDK_PATH / "python/koheron_sdk/copy_instrument.py"
 )
 assert spec is not None and spec.loader is not None
 copy_module = importlib.util.module_from_spec(spec)

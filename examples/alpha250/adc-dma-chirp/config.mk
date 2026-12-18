@@ -1,6 +1,7 @@
 NAME := adc-dma-chirp
 VERSION := 0.1.0
 BOARD_PATH := $(SDK_PATH)/boards/alpha250
+OVERRIDE_DTSI := $(SDK_PATH)/fpga/axi_dma_mmio.dtsi
 ENFORCE_TIMING := 1
 
 XDC += $(BOARD_PATH)/config/ports.xdc

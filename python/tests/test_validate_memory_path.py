@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 SDK = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('validate_config', SDK / 'python/koheron/validate_config.py')
+spec = importlib.util.spec_from_file_location('validate_config', SDK / 'python/koheron_sdk/validate_config.py')
 validator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(validator)
 

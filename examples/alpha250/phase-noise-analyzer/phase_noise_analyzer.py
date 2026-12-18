@@ -1,8 +1,13 @@
+import sys
+from pathlib import Path
+
 from koheron import command
-from koheron.phase_noise import SingleChannelPhaseNoiseAnalyzer
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from koheron_examples.phase_noise import CheckedPhaseNoiseAnalyzer
 
 
-class PhaseNoiseAnalyzer(SingleChannelPhaseNoiseAnalyzer):
+class PhaseNoiseAnalyzer(CheckedPhaseNoiseAnalyzer):
     @command()
     def set_sampling_frequency(self, rate_hz):
         return self.client.recv_bool()

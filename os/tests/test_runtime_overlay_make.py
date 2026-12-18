@@ -12,6 +12,59 @@ SDK = Path(__file__).resolve().parents[2]
 @unittest.skipUnless(all(shutil.which(t) for t in ('dtc', 'fdtget', 'fdtoverlay')),
                      'requires device-tree-compiler')
 class RuntimeOverlayMakeTest(unittest.TestCase):
+    def test_dma_ownership(self):
+        # Model the HSI labels used by the overrides, including the S2MM
+        # channel that would otherwise stay attached to the UIO device.
+        source = """\
+/dts-v1/;
+/ {
+    axi_dma_0: dma {
+        compatible = "xlnx,axi-dma-1.00.a";
+        interrupts = <0 30 4>;
+        dma-channel@80000030 {};
+    };
+    amba: bus {};
+    intc: interrupt-controller {};
+    decimator0_adc_axis_fifo: fifo0 {};
+    decimator1_adc_axis_fifo: fifo1 {};
+    decimator2_adc_axis_fifo: fifo2 {};
+};
+"""
+        mmio = [
+            'alpha15/adc-dac-dma', 'alpha15/adc-stream-to-disk', 'alpha15/signal-analyzer',
+            'alpha250/adc-dac-dma', 'alpha250/adc-dma-chirp', 'alpha250/dpll',
+            'alpha250/tests-network', 'alpha250/vector-network-analyzer',
+            'red-pitaya/tests/dma', 'red-pitaya/tests/dma-sg', 'red-pitaya/vector-network-analyzer',
+        ]
+        uio = {
+            'alpha250/phase-noise-analyzer': 'irq-timer',
+            'alpha250-4/phase-noise-analyzer': 'uio-dma-s2mm',
+            'red-pitaya/phase-noise-analyzer': 'irq-timer',
+        }
+        for project in [*mmio, *uio]:
+            with self.subTest(project=project), tempfile.TemporaryDirectory() as directory:
+                config = 'stemlab-125-14.mk' if project.startswith('red-pitaya/') else 'config.mk'
+                override = subprocess.check_output([
+                    'make', '-s', '--no-print-directory', f'CFG=examples/{project}/{config}',
+                    '--eval=print-override: ; @echo $(OVERRIDE_DTSI)', 'print-override',
+                ], cwd=SDK, text=True).strip()
+                tree = Path(directory) / 'test.dtb'
+                subprocess.run(['dtc', '-q', '-I', 'dts', '-O', 'dtb', '-o', tree],
+                               input=source + f'/include/ "{SDK / override}"\n', text=True, check=True)
+
+                def dma_property(name):
+                    return subprocess.check_output(['fdtget', tree, '/dma', name], text=True).strip()
+
+                if project in uio:
+                    self.assertEqual(dma_property('status'), 'okay')
+                    self.assertEqual(dma_property('compatible'), 'generic-uio')
+                    self.assertEqual(dma_property('linux,uio-name'), uio[project])
+                    self.assertEqual(dma_property('interrupts'), '0 30 4')
+                    children = subprocess.check_output(['fdtget', '-l', tree, '/dma'], text=True)
+                    self.assertNotIn('dma-channel@', children)
+                else:
+                    self.assertEqual(dma_property('status'), 'disabled')
+
     def test_board_overlay_uses_dtc_without_building_kernel(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

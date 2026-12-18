@@ -4,6 +4,7 @@
 #include "server/runtime/config_manager.hpp"
 #include "server/runtime/services.hpp"
 #include <cassert>
+#include <cmath>
 #include <iostream>
 #include <memory>
 
@@ -21,6 +22,11 @@ int main(int argc, char**) {
     assert(analyzer.set_phase_precision(8));
     for (unsigned channel=0; channel<4; ++channel)
         analyzer.set_local_oscillator(channel, 10e6 + .637 * channel);
+
+    // A 1 V ADC span and 2048 IQ counts represent a 0.25 V peak carrier.
+    hw::get_memory<mem::status>().write<reg::demod0>(2048);
+    const double dbm = 10 * std::log10(.25 * .25 / (2 * 50 * .001));
+    assert(std::abs(analyzer.get_carrier_power(4) - dbm) < .001);
 
     // Build a real partially filled average through the production acquisition
     // thread, then stop the producer so publication is stable for the checks.

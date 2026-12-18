@@ -5,6 +5,7 @@
 #include "./phase-noise-analyzer.hpp"
 
 
+#include "server/drivers/phase-noise/phase-calibration.hpp"
 #include "server/runtime/syslog.hpp"
 #include "server/runtime/services.hpp"
 #include "server/runtime/config_manager.hpp"
@@ -420,14 +421,14 @@ void PhaseNoiseAnalyzer::reset_phase_unwrapper() {
 void PhaseNoiseAnalyzer::set_power_conversion_factor() {
     using namespace sci::units::literals;
     constexpr auto load = 50_Ohm;
-    constexpr double magic_factor = 22.0;
 
     // Report the DUT on X in XY mode, and the DUT on Y in Y mode.
     const uint32_t adc = (channel == InputChannel::Y) ? 1U : 0U;
     const uint32_t dds_channel = adc == 0 ? DUTX : DUTY;
-    const double Hinv = sci::polynomial::polyval(dds.get_dds_freq(dds_channel),
-                                                 ltc2157.tf_polynomial<double>(adc, 0));
-    const auto power_conv_factor = Hinv * magic_factor * vrange[adc] * vrange[adc] / load;
+    double frequency = dds.get_dds_freq(dds_channel);
+    const double Hinv = sci::polynomial::polyval(frequency, ltc2157.tf_polynomial<double>(adc, 0));
+    const double factor = phase_calibration::carrier_power_factor(frequency, fs_adc.eval());
+    const auto power_conv_factor = Hinv * factor * vrange[adc] * vrange[adc] / load;
     conv_factor_dBm = power_conv_factor / 1_mW;
 
     // Dimensional analysis checks

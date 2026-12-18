@@ -23,5 +23,6 @@
     status = "okay";
     linux,uio-name = "uio-dma-s2mm";
     linux,driver-override = "uio_pdrv_genirq";
-    /delete-node/ dma-channel@40400030;
+    // UIO handles the interrupt on the parent. Drop the DMAengine child.
+    /delete-node/ dma-channel@80000030;
 };

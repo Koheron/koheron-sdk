@@ -1,17 +1,21 @@
 # Koheron SDK V1.0 release notes
 
-These release notes compare the V0 branch with the V1.0 candidate.
+These release notes compare the V0 branch with the V1.0 release.
 
 - V0 `master` at [`d37dd080`](https://github.com/Koheron/koheron-sdk/tree/d37dd08061d0fc7e63d04b327c1fc530e054186c).
-- V1.0 candidate at [`a7a6a9ed`](https://github.com/Koheron/koheron-sdk/tree/a7a6a9ed336d4274bc49014940b051dacfa24f77).
+- V1 at the [`V1.0` tag](https://github.com/Koheron/koheron-sdk/tree/V1.0).
 
 The notes cover build tools, shared libraries, board support, the Linux runtime
 and selected instruments. The V0 comparison includes changes that reached
 `master` after the V0.24 tag. See [changes already in V0](#changes-already-in-v0).
 
-Boards still ship with V0. Use a V1 OS image for V1 instruments; a V1 image
+V1.0 ships as source. [Build a V1 OS image](README.md#quick-start) for
+your board before deploying V1 instruments. Boards ship with V0. A V1 image
 cannot run a V0 instrument. The [migration guide](MIGRATING.md) gives the
 configuration and C++ edits needed for a minimal port.
+
+See [release validation](VALIDATION.md) for the exact images and instruments
+tested on each board and the limits of that coverage.
 
 ## Contents
 
@@ -143,13 +147,13 @@ component to the same Xilinx release.
 | --- | --- | --- |
 | Instrument server language | C++17 | C++23 |
 | Server compiler | GCC 9 | GCC 15 |
-| Vivado/Vitis selection | Vivado 2017.2 | Vivado/Vitis 2026.2 |
+| Vivado/Vitis selection | Vivado 2017.2 | Vivado/Vitis 2025.1 |
 | Docker compiler image | `gnu-gcc-9.5` | `cross-armhf:26.04` |
 | Ubuntu Base for image builds | 22.04.4 | 26.04.1 |
-| Linux and U-Boot selection | Koheron forks, selected using the Vivado release | Pinned Xilinx 2026.2 Linux LTS (6.18.40) and U-Boot 2026.2, with independent version settings |
+| Linux and U-Boot selection | Koheron forks, selected using the Vivado release | Xilinx 2026.1 sources, with independent version settings |
 | Web build | Host npm/TypeScript tools | Node 24 Docker builder and locked npm dependencies |
 
-- The reference host is Ubuntu 26.04. `make setup` installs the other build
+- The reference host is Ubuntu 24.04. `make setup` installs the other build
   dependencies and builder images; install Vivado/Vitis separately.
 - The default compiler image supplies native, ARM hard-float and AArch64 GCC
   15 toolchains. Server, kernel, U-Boot and ARM Trusted Firmware compiler
@@ -221,6 +225,9 @@ and [AXI status pipelining (#868)](https://github.com/Koheron/koheron-sdk/pull/8
 - Added checked waits to the shared simple-mode DMA driver: report transfer
   errors/timeouts and refuse operations that would reset an active
   scatter/gather engine.
+- Updated overlays for server-controlled AXI DMA channels so Linux DMAengine
+  cannot reset them or claim their interrupts. Redeploy the instrument ZIP
+  to install the [overlay changes](https://github.com/Koheron/koheron-sdk/pull/914).
 - Reserved the fixed 128 MiB DMA window at `0x18000000` in the boot device-tree
   configuration for ALPHA250-family and Red Pitaya boards. These buffers use
   `reserved-memory` with `no-map`, keeping them outside normal Linux RAM.
@@ -328,6 +335,9 @@ See [array serialization (#687)](https://github.com/Koheron/koheron-sdk/pull/687
 
 ## Client libraries and shared web code
 
+- The SDK uses the separately maintained [koheron 1.0.0 package](https://pypi.org/project/koheron/1.0.0/).
+  Use Python 3.10 or later and run `make koheron_python` to replace an older
+  SDK installation. The management commands also use this package.
 - Python transport uses complete sends and preallocated receive buffers, with
   explicit handling of closed connections. Type handling includes long-long
   integer declarations and 64-bit unsigned aliases.
@@ -355,7 +365,7 @@ See [array serialization (#687)](https://github.com/Koheron/koheron-sdk/pull/687
   including its licenses. Canvas rendering and draw-time reductions improve
   shared plotting performance while retaining underlying data for exports.
 
-See [Python client code](python/koheron),
+See [Python client code](https://github.com/Koheron/koheron-py),
 [HTTP failure handling (#696)](https://github.com/Koheron/koheron-sdk/pull/696),
 [C++ client](server/client), [TypeScript client](web/koheron.ts) and
 [shared plotting code](web/plotting/README.md).
@@ -506,16 +516,38 @@ See [board definitions](boards),
   ADC samples after the trigger so the first word contains no earlier samples.
 - [ALPHA15 DMA 0.2.0](examples/alpha15/adc-dac-dma/README.md) fixes channel
   selection, full 16 MiB uploads and stale ADC samples at startup. Update
-  the Python package and deploy the complete instrument ZIP together.
+  the example scripts and deploy the complete instrument ZIP together.
 - The ALPHA15 signal analyzer uses the shared FFT workspace for its three-band
   spectrum, reference captures and CSV/PNG exports. [ALPHA15 guide](examples/alpha15/signal-analyzer/README.md)
+- ALPHA15 signal analyzer and [decimator](examples/alpha15/decimator/README.md)
+  both preserve signed 19-bit ADC sums and differences. Deploy the analyzer
+  FPGA and server together to keep voltage scaling correct. The standalone
+  decimator retains its FIFO scale and saturates on overflow.
+- ALPHA15 signal analyzer 0.1.2 waits for the current DMA transfer before
+  returning raw samples. On failure, `Dma.get_data` returns a buffer filled
+  with `INT32_MIN`. Check for it before masking sample bits.
+  [Raw capture check](examples/alpha15/signal-analyzer/README.md#raw-dma-capture-check)
+- The ALPHA250 FFT loopback sweep now uses the selected sample rate for
+  both DAC generation and frequency checks.
 - Fixed ALPHA250 BRAM capture completion, DMA waveform uploads and the FPGA
   register handoff between the FFT ADC and DAC clocks.
 - Added a shared DPLL datapath and board configuration policies. Optional faster
   arithmetic clocks use a sampled frontend and update controller state on valid
   samples. [ALPHA250 DPLL guide](examples/alpha250/dpll/README.md)
 - FFT snapshots can be exported in ADC full-scale units when calibration is
-  unavailable. PNA can use the DMA backend selected by the board.
+  unavailable. The phase noise analyzer (PNA) can use the DMA backend
+  selected by the board.
+- The PNA and DPLL monitor now account for the mixer
+  image in carrier power. Earlier ALPHA readings were about 1.63 dB low
+  where the image was negligible. Phase and jitter calculations are unchanged.
+- On ALPHA250 and Red Pitaya, Python noise averages now require distinct
+  valid snapshots and raise errors on stalled or invalid captures. Set
+  `min_carrier_dbm` to reject weak signals. Single-channel PNA pages also
+  offer an optional warning. [Measurement guide](server/drivers/phase-noise/README.md#checking-python-measurements)
+- Successive snapshots can overlap. Sustained acquisition at CIC 20 can
+  overrun the ring buffer on Red Pitaya. Check
+  [sample coverage](server/drivers/phase-noise/README.md#sample-coverage)
+  when continuous recording matters.
 
 ## Tests and validation
 
@@ -533,14 +565,9 @@ See [board definitions](boards),
   script against a board. Host test success, a successful build, routed timing
   and hardware operation are separate results.
 
-All 20 bundled designs passed routed timing with Vivado 2026.2. The ALPHA250
-FFT had 0.005 ns of hold slack. Recheck that margin on the tagged build.
-The original STEMlab 125-14 passed physical boot, deployment and analog
-loopback tests. The other eight presets still need hardware checks.
-
-See [host checks](python/koheron/check.py), [server tests](server/tests),
+See [host checks](python/koheron_sdk/check.py), [server tests](server/tests),
 [board management tests](os/api/tests), [web tests](web/tests) and
-[the CI workflow](.github/workflows/ci.yml). Candidate results are recorded in
+[the CI workflow](.github/workflows/ci.yml). Test results are recorded in
 [release validation](VALIDATION.md).
 
 ## Changes already in V0
@@ -569,10 +596,10 @@ a commit list alone can overstate their functional differences.
 
 ```sh
 # SDK file changes between the compared snapshots
-git diff d37dd08061d0fc7e63d04b327c1fc530e054186c a7a6a9ed336d4274bc49014940b051dacfa24f77 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
+git diff d37dd08061d0fc7e63d04b327c1fc530e054186c V1.0 -- Makefile make.py build.sh .github make server python os docker fpga boards web examples
 
 # V1 history beyond the V0 snapshot, including intermediate changes
-git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..a7a6a9ed336d4274bc49014940b051dacfa24f77
+git log --oneline d37dd08061d0fc7e63d04b327c1fc530e054186c..V1.0
 
 # Changes already made on V0 since its last tagged release
 git log --oneline V0.24..d37dd08061d0fc7e63d04b327c1fc530e054186c

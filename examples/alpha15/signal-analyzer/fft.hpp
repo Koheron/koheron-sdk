@@ -25,7 +25,7 @@ class FFT
     void set_scale_sch(uint32_t scale_sch);
     void set_fft_window(uint32_t window_id);
 
-    // Return the PSD in W/Hz
+    // Return the PSD in V^2/Hz
     std::array<float, prm::fft_size/2> read_psd();
     uint32_t restart_acquisition();
     auto get_spectrum_snapshot() {

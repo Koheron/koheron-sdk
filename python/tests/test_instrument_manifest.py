@@ -13,7 +13,7 @@ class InstrumentManifestTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             for board, architecture in [('red-pitaya', 'armhf'), ('kria-kr260', 'arm64')]:
                 output = Path(directory) / board / 'instrument.json'
-                command = [sys.executable, str(ROOT / 'python/koheron/instrument_manifest.py'),
+                command = [sys.executable, str(ROOT / 'python/koheron_sdk/instrument_manifest.py'),
                     '--board', board, '--architecture', architecture, '--sdk-version', '1.0',
                     '--sdk-commit', '0123456789ab', '--output', str(output)]
                 subprocess.run(command, check=True)

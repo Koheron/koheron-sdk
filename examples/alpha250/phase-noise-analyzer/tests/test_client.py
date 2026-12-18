@@ -1,21 +1,32 @@
 """Exercise the actual Python RPC client and its spectral normalization."""
-import sys
-import struct
 import importlib.util
+import struct
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
 from scipy import signal
 
 ROOT = Path(__file__).resolve().parents[4]
-sys.path[:0] = [str(ROOT / "python"), str(Path(__file__).resolve().parents[1])]
-from phase_noise_analyzer import PhaseNoiseAnalyzer
+
+
+def load_analyzer(board):
+    path = ROOT / 'examples' / board / 'phase-noise-analyzer/phase_noise_analyzer.py'
+    spec = importlib.util.spec_from_file_location(board + '_pna', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.PhaseNoiseAnalyzer
+
+
+PhaseNoiseAnalyzer = load_analyzer('alpha250')
 
 
 class FakeClient:
     def __init__(self):
         self.commands = []
+        self.sequence = 100
+        self.valid = True
         self.sample_rate = 3_125_000.
         t = np.arange(65536)
         self.phase = (0.001 * t + 0.1 * np.sin(2 * np.pi * 64 * t / 65536)).astype("float32")
@@ -44,11 +55,13 @@ class FakeClient:
             self.payload = struct.pack('>I', 12) + np.array([0, -2, 4], dtype='<f4').tobytes()
             return (7, 1, 8, self.sample_rate, 1, 32, 8, 3, 8, 10e6, 20e6, 0., 0., 0, 0., 2)
         if fmt == 'IIdIQQQdd':
-            return (8, 8, .000006, 1, 100, 0, 0, 10., 90.)
+            return (8, 8, .000006, 1, self.sequence, 0, 0, 10., 90.)
         if fmt == 'QI?':
             return (100, 8, True)
         if fmt == 'QIf?':
-            return (100, 8, .000006, True)
+            self.payload = self.phase.astype('<f4').tobytes()
+            self.sequence += 1
+            return (self.sequence - 1, 8, .000006, self.valid)
         assert fmt == "IfIIIddIfI"
         return 16385, self.sample_rate, 0, 32, 1, 10e6 + .637, 10e6, 0, 0., 0
 
@@ -69,11 +82,7 @@ class ClientTests(unittest.TestCase):
         self.driver = PhaseNoiseAnalyzer(self.client)
 
     def test_shared_controls_and_spectrum_snapshot_on_both_single_channel_boards(self):
-        rp_path = ROOT / 'examples/red-pitaya/phase-noise-analyzer/phase_noise_analyzer.py'
-        spec = importlib.util.spec_from_file_location('red_pitaya_pna', rp_path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        for cls in (PhaseNoiseAnalyzer, module.PhaseNoiseAnalyzer):
+        for cls in (PhaseNoiseAnalyzer, load_analyzer('red-pitaya')):
             client = FakeClient()
             driver = cls(client)
             self.assertEqual(driver.get_average_status(), (3, 8))
@@ -87,6 +96,7 @@ class ClientTests(unittest.TestCase):
             self.assertEqual([cmd[1] for cmd in client.commands],
                 ['get_average_status', 'get_dma_status', 'set_fft_navg', 'save_config', 'get_spectrum_snapshot'])
             self.assertFalse(hasattr(driver, 'get_data'))
+            driver.phase_noise(min_carrier_dbm=-3.)
 
     def test_precision_and_atomic_snapshot(self):
         self.assertTrue(self.driver.set_phase_precision(8))
@@ -94,7 +104,7 @@ class ClientTests(unittest.TestCase):
         snapshot = self.driver.get_phase_snapshot()
         self.assertEqual(snapshot[:2], (100, 8))
         self.assertTrue(snapshot[3])
-        np.testing.assert_array_equal(snapshot[4], np.arange(65536, dtype=np.float32))
+        np.testing.assert_array_equal(snapshot[4], self.client.phase)
 
     def test_checked_save_returns_server_status(self):
         self.assertTrue(self.driver.save_config_checked())
@@ -126,7 +136,37 @@ class ClientTests(unittest.TestCase):
         df = freq[1]
         self.assertAlmostEqual(np.sum(2 * 10 ** (density_db[62:67] / 10)) * df, .1 ** 2 / 2, places=5)
         self.assertLess(density_db[1], density_db[64] - 30)
-        self.assertEqual(len([c for c in self.client.commands if c[1] == "get_phase"]), 2)
+        self.assertEqual(len([c for c in self.client.commands if c[1] == "get_phase_snapshot"]), 2)
+
+    def test_waits_for_settling_and_skips_duplicate_sequences(self):
+        with patch.object(self.driver, 'get_precision_status', side_effect=[
+                (0, 0, 0, 0, 99), (0, 0, 0, 1, 100),
+                (0, 0, 0, 1, 100), (0, 0, 0, 1, 101)]):
+            self.driver.phase_noise(navg=2)
+        self.assertEqual(self.client.sequence, 102)
+
+    def test_stalled_capture_times_out(self):
+        with patch.object(self.driver, 'get_precision_status', return_value=(0, 0, 0, 0, 99)), \
+                patch('koheron_examples.phase_noise.time.monotonic', side_effect=[0, 10]):
+            with self.assertRaises(TimeoutError):
+                self.driver.phase_noise()
+
+    def test_rejects_bad_status_and_invalidated_snapshot(self):
+        for state in (2, 3, 4):
+            with patch.object(self.driver, 'get_precision_status', return_value=(0, 0, 0, state, 99)):
+                with self.assertRaisesRegex(RuntimeError, 'Invalid phase'):
+                    self.driver.phase_noise()
+        self.client.valid = False
+        with self.assertRaisesRegex(RuntimeError, 'invalidated'):
+            self.driver.phase_noise()
+
+    def test_carrier_limit_applies_to_every_capture(self):
+        for low in (-60., np.nan, -np.inf):
+            with patch.object(self.driver, 'get_carrier_power', side_effect=[-3., low]):
+                with self.assertRaisesRegex(RuntimeError, 'Carrier power'):
+                    self.driver.frequency_noise(navg=2, min_carrier_dbm=-3.)
+        with self.assertRaises(ValueError):
+            self.driver.phase_noise(min_carrier_dbm=np.nan)
 
     def test_dc_and_nyquist_are_not_doubled(self):
         n = np.arange(65536)
@@ -137,7 +177,7 @@ class ClientTests(unittest.TestCase):
         self.assertAlmostEqual(2 * 10 ** (density_db[-1] / 10), expected[-1], places=12)
 
     def test_invalid_average_count_sends_no_commands(self):
-        for count in (0, -1, 1.5, np.nan):
+        for count in (0, -1, 1.5, np.nan, True, np.bool_(True)):
             with self.assertRaises(ValueError):
                 self.driver.phase_noise(count)
         self.assertEqual(self.client.commands, [])

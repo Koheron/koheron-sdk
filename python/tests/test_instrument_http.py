@@ -60,7 +60,7 @@ class InstrumentHttpTest(unittest.TestCase):
             archive = Path(tmp) / 'fft #1.zip'
             archive.write_bytes(b'archive supplied to mocked upload')
             result = api.upload_instrument('example.invalid', archive, run=True)
-        get.assert_called_once_with('http://example.invalid/api/instruments/run/fft%20%231')
+        get.assert_called_once_with('http://example.invalid/api/instruments/run/fft%20%231', timeout=api.DEFAULT_HTTP_TIMEOUT)
         self.assertIs(result, get.return_value)
         get.return_value.raise_for_status.assert_called_once()
 

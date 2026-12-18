@@ -103,6 +103,22 @@ targets; `make list` lists examples.
 `status` and `logs` need no CFG or build tools. For image installation and board
 presets, see [OS image builds](../os/README.md#building-and-flashing).
 
+## Python client
+
+The [koheron-py repository](https://github.com/Koheron/koheron-py) maintains
+the client and the `koheron` CLI. Use Python 3.10 or later. Run
+`make python_requirements` or its alias `make koheron_python` to install
+the SDK dependencies, including the pinned client, in `.venv`.
+
+For a separate environment that only needs the client, run
+`python -m pip install koheron==1.0.0`. Set `HOST_PYTHON` to that interpreter
+for `make status` and `make logs`. These commands also use the published package.
+To run all examples, install `requirements.txt` from the SDK root instead.
+
+The [shared example helpers](../examples/koheron_examples) implement
+acknowledged DMA uploads and checked phase captures on top of the package.
+Keep this directory alongside the board examples when running those scripts.
+
 ## Deployment and logs
 
 ```sh
@@ -146,8 +162,8 @@ overrides such as `MEMORY_YML`.
 FPGA, server and web build regressions. With CFG, it validates that configuration;
 regressions use isolated fixtures. It uses existing host dependencies, without
 synthesis or board access. After a Python upgrade or if packages are missing,
-run `make python_requirements koheron_python`. These explicit targets rerun
-installation even when the previous installation stamps still exist.
+run `make python_requirements`. This explicit target reruns
+installation even when the previous installation stamp still exists.
 
 `HOST_PYTHON=...` selects another prepared interpreter for inspection,
 diagnostics, host checks and management commands.
@@ -196,7 +212,7 @@ docker/    # Reproducible Docker builders
 examples/  # Reference instruments with config.mk and memory.yml
 fpga/      # FPGA cores, IP, Tcl helpers and build logic
 os/        # Linux images, board management runtime and web pages
-python/    # Build tools, runners and client library
+python/    # SDK build tools, deployment helper and tests
 server/    # C++ server, drivers and build rules
 web/       # Shared instrument UI components
 ```

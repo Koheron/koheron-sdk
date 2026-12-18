@@ -3,6 +3,7 @@ VERSION := 0.2.1
 ENFORCE_TIMING := 1
 
 BOARD_PATH := $(SDK_PATH)/boards/alpha15
+OVERRIDE_DTSI := $(SDK_PATH)/fpga/axi_dma_mmio.dtsi
 
 FPGA_LIB_TCL = $(FPGA_TCL_BASE)
 FPGA_IMPL_TCL = $(FPGA_TCL_HOLD_FIX)

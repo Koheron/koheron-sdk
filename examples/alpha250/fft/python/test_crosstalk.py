@@ -4,64 +4,25 @@
 Measure the crosstalk between ADC0 and ADC1
 '''
 
-import numpy as np
-import os
-import time
 import matplotlib.pyplot as plt
-from fft import FFT
-from koheron import connect
+import numpy as np
+
+from sweeps import measurement
 
 
-host = os.getenv('HOST', '192.168.1.100')
-client = connect(host, 'fft', restart=False)
-driver = FFT(client)
+with measurement() as sweep:
+    bins = sweep.bins(np.linspace(0.1e6, 120e6, 100))
+    freqs = bins * sweep.df
+    levels = []
+    for ch in range(2):
+        input(f"Connect DAC0 to ADC{ch} and terminate ADC{1 - ch}")
+        levels.append(sweep.crosstalk(0, ch, bins))
 
-# Use Rectangular FFT window
-driver.set_fft_window(0)
-
-n_pts = driver.n_pts
-fs = 250e6
-
-fmin = 0.1e6
-fmax = 120e6
-
-freqs = np.linspace(fmin, fmax ,num=100)
-freqs = np.round(freqs / fs * n_pts) * fs / n_pts
-
-crosstalk = np.zeros((2, np.size(freqs)))
-
-fig = plt.figure(figsize=(6,6))
-ax = fig.add_subplot(111)
-
+fig, ax = plt.subplots(figsize=(6, 6))
 ax.set_xlabel('Frequency (MHz)')
 ax.set_ylabel('Crosstalk (dB)')
-
-for j in range(2):
-
-	input("Connect DAC0 to ADC"+str(j))
-
-	for i, freq in enumerate(freqs):
-	    n = np.uint32(freq / fs * n_pts)
-	    driver.set_dds_freq(0, freq)
-
-	    driver.set_input_channel(j%2)
-	    time.sleep(0.5)
-	    psd0 = driver.read_psd()
-
-	    driver.set_input_channel((j+1)%2)
-	    time.sleep(0.5)
-	    psd1 = driver.read_psd()
-
-	    crosstalk[j,i] = 10 * np.log10(psd1[n] / psd0[n])
-
-	    print(freq, crosstalk[j,i])
-
-	ax.plot(freqs*1e-6, crosstalk[j,:], label='ADC{} to ADC{}'.format(j%2, (j+1)%2))
-
-
-ax.set_xlim([fmin * 1e-6, fmax * 1e-6])
+for ch in range(2):
+    ax.plot(freqs * 1e-6, levels[ch], label=f'ADC{ch} to ADC{1 - ch}')
 ax.legend(loc=2)
-
+np.save('alpha250_adc_crosstalk.npy', np.vstack((freqs, levels)))
 plt.show()
-
-np.save('alpha250_adc_crosstalk.npy', (freqs, crosstalk))

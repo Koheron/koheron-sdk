@@ -1,5 +1,5 @@
 NAME := signal-analyzer
-VERSION := 0.1.0
+VERSION := 0.1.2
 
 BOARD_PATH := $(SDK_PATH)/boards/alpha15
 

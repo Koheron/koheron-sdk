@@ -10,13 +10,16 @@ class SignalAnalyzer:
         self.client = client
 
     def _to_two_complement(self, data):
-        nbits = 18
+        nbits = 19  # Signed sum or difference of two 18-bit ADCs
         nmax = 2**nbits
         return (np.int32(data % nmax) - nmax/2) % nmax - nmax/2
 
     @command(classname='Dma')
     def get_data(self):
-        return self._to_two_complement(self.client.recv_array(1000000, dtype='int32'))
+        data = self.client.recv_array(1000000, dtype='int32')
+        if data[0] == np.iinfo(np.int32).min:
+            raise RuntimeError("Signal analyzer DMA capture failed")
+        return self._to_two_complement(data)
 
     @command(classname='FFT')
     def select_adc_channel(self, channel):
@@ -37,7 +40,6 @@ if __name__=="__main__":
 
             data = driver.select_adc_channel(channel)
             data = driver.range_select(channel,range)
-            data = driver.get_data()
             data = driver.get_data()
 
             print(f"CHANNEL = {channel} / RANGE = {[2,8][range]} V")

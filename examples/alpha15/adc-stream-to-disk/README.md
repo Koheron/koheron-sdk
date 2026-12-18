@@ -24,9 +24,9 @@ board.
 Run on the PC, from the SDK root:
 
 ```sh
-PYTHONPATH=python python3 examples/alpha15/adc-stream-to-disk/record.py \
+.venv/bin/python3 examples/alpha15/adc-stream-to-disk/record.py \
   "$BOARD_IP" capture.raw --seconds 60
-python3 examples/alpha15/adc-stream-to-disk/verify_sequence.py capture.raw
+.venv/bin/python3 examples/alpha15/adc-stream-to-disk/verify_sequence.py capture.raw
 ```
 
 With DAC0 connected to ADC0, add `--test-tone` to drive a 7.324 kHz triangle
@@ -40,10 +40,10 @@ current 2 MiB batch.
 ## Keep the latest 60 seconds on disk
 
 ```sh
-PYTHONPATH=python python3 examples/alpha15/adc-stream-to-disk/record.py \
+.venv/bin/python3 examples/alpha15/adc-stream-to-disk/record.py \
   "$BOARD_IP" latest.raw --ring-seconds 60
 # Press Ctrl+C when ready to stop.
-python3 examples/alpha15/adc-stream-to-disk/verify_sequence.py latest.raw
+.venv/bin/python3 examples/alpha15/adc-stream-to-disk/verify_sequence.py latest.raw
 ```
 
 The recorder keeps writing until Ctrl+C. It preallocates one disk file and

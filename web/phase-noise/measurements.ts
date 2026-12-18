@@ -17,12 +17,16 @@ async function readPnaMeasurements(client: Client, command: CmdMessage,
 // Presentation only: acquisition and integration stay with the instrument.
 class PnaMeasurementReadout {
     private power: HTMLElement;
+    private minimum: HTMLInputElement;
+    private warning: HTMLElement;
     private phase: HTMLElement;
     private time: HTMLElement;
     private range: HTMLElement;
 
     constructor(document: Document) {
         this.power = document.querySelector('.carrier-power-span');
+        this.minimum = document.querySelector('#carrier-minimum');
+        this.warning = document.getElementById('carrier-warning');
         this.phase = document.querySelector('.phase-jitter-span');
         this.time = document.querySelector('.time-jitter-span');
         this.range = document.getElementById('jitter-range');
@@ -42,6 +46,7 @@ class PnaMeasurementReadout {
     }
 
     clear(): void {
+        if (this.warning) { this.warning.textContent = ''; }
         for (const node of [this.power, this.phase, this.time, this.range]) {
             if (node) { node.textContent = '—'; node.removeAttribute('title'); }
         }
@@ -49,6 +54,16 @@ class PnaMeasurementReadout {
 
     render(measurements: IMeasurements): void {
         this.power.textContent = this.value(measurements.carrier_power, 'dBm');
+        if (this.minimum && this.warning) {
+            const text = this.minimum.value.trim().replace('−', '-');
+            const threshold = Number(text);
+            const message = !text ? '' :
+                !/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text) || !Number.isFinite(threshold) ? 'Invalid limit' :
+                !Number.isFinite(measurements.carrier_power) ? 'Power unavailable' :
+                measurements.carrier_power < threshold ? 'Low carrier' : '';
+            // Avoid repeated announcements on every measurement poll.
+            if (this.warning.textContent !== message) { this.warning.textContent = message; }
+        }
         this.phase.innerHTML = this.value(measurements.phase_jitter * 1e3, 'mrad <sub>rms</sub>');
         this.time.innerHTML = this.value(measurements.time_jitter * 1e12, 'ps <sub>rms</sub>');
         for (const node of [this.power, this.phase, this.time]) { node.title = node.textContent; }

@@ -63,6 +63,13 @@ all three PNA pages and the DPLL monitor. Carrier power stays in dBm; phase and
 time jitter convert radians/seconds to mrad/ps with RMS subscripts and two decimal
 places. Missing readings show an em dash. Jitter-band endpoints use compact Hz
 units, retain fractional values, and expose the exact Hz interval in a tooltip.
+On ALPHA250 and Red Pitaya, set **Carrier floor** in **Acquisition settings**
+to warn when the displayed input power drops below a chosen dBm level.
+Clear the field to disable warnings. The limit applies to either selected ADC
+for this page only. It leaves acquisition, tracking, averaging and exports
+unchanged. A live power reading cannot confirm carrier presence throughout
+a spectrum, and tracking lock indicates only frequency convergence.
+
 Disposal clears measurements and interval details. Board RPCs, integration bands
 and measurement polling remain with each host.
 

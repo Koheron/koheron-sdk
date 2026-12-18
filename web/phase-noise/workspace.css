@@ -48,6 +48,8 @@
 .pna-workspace .jitter-range { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .pna-workspace #jitter-range { display: inline-block; width: 24ch; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis; }
 .pna-workspace .spectrum-readouts strong { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pna-workspace #carrier-minimum { width: 90px; text-align: right; }
+.pna-workspace #carrier-warning { color: #a14300; font-weight: 600; }
 .pna-workspace .carrier-power-span { --readout-width: 12ch; }
 .pna-workspace :is(.phase-jitter-span, .time-jitter-span) { --readout-width: 24ch; }
 .pna-workspace .spectrum-note { color: var(--muted); font-size: 11px; margin: 0 0 6px; }

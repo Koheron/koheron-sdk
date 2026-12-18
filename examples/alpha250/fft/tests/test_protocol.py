@@ -1,11 +1,11 @@
-"""Host-only protocol regression: PYTHONPATH=python python3 this_file.py."""
+"""Host-only protocol regression: .venv/bin/python3 this_file.py."""
 import importlib.util
 from pathlib import Path
 import socket
 import struct
 import unittest
 
-from koheron.koheron import KoheronClient
+from koheron import KoheronClient
 
 spec = importlib.util.spec_from_file_location(
     'fft_example', Path(__file__).resolve().parents[1] / 'python/fft.py')

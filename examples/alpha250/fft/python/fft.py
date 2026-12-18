@@ -20,6 +20,10 @@ class FFT(object):
         return self.client.recv_uint32()
 
     @command()
+    def get_number_averages(self):
+        return self.client.recv_uint32()
+
+    @command()
     def get_cycle_index(self):
         return self.client.recv_tuple('II')
 

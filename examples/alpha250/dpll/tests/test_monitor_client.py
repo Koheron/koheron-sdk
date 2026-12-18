@@ -1,14 +1,12 @@
 """Check the DPLL client's common PNA reply shapes without board access."""
 import importlib.util
 import struct
-import sys
 import unittest
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT / 'python'))
 spec = importlib.util.spec_from_file_location('dpll_monitor_client', ROOT / 'examples/alpha250/dpll/test_time.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)

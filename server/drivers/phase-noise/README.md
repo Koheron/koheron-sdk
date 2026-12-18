@@ -78,9 +78,52 @@ All spectra now contain 16385 bins, spaced by `fs / 32768`.
 
 The browser uses `web/phase-noise/plot.ts` and captured metadata for axes/exports.
 Single-channel Python clients share `koheron.phase_noise.SingleChannelPhaseNoiseAnalyzer`.
-Install the SDK Python package when updating clients. The old batch Welch and
+The [SDK examples](../../../examples/koheron_examples/phase_noise.py) extend
+the 1.0.0 client with checked saves, capture validation and a carrier floor.
+Run `make koheron_python` from the SDK root to install the dependencies. The old batch Welch and
 multirate helpers remain numerical regression references; production analyzers
 use the shared streaming estimator.
+
+## Carrier power
+
+The carrier readout estimates the power of a real sinusoid at the selected LO
+in a 50 Ω load. The PNA and DPLL monitor use the same normalized I/Q register
+format. A 16-bit ADC peak of A counts mixed with a full-scale 16-bit complex
+DDS produces a baseband magnitude of A/8 counts. The complex multiplier drops
+9 product bits, the register drops 8 more, and mixing a real tone contributes
+a factor of 1/2. Squaring the inverse gain and converting peak to RMS power
+gives 32. The previous ALPHA factor of 22 understated power by 1.63 dB where
+the image was negligible. Red Pitaya retains its nominal ±1 V input range.
+
+The real input also produces an image at twice the LO. For the four cascaded
+16-point moving averages in `phase_prefilter`, divide the mean I/Q power
+by `1 + |H(2 f_LO)|²`. This assumes a matched tone and enough samples to
+average the beat between the two components. Short averages, multiple tones,
+DC, Nyquist and detuned inputs can give misleading readings. This correction
+affects carrier power only. It leaves phase, jitter and tracking unchanged.
+
+On ALPHA250, the corrected mean of ten 400-read power estimates agreed with
+integrated FFT power within 0.01 dB across both loopbacks at 200 and 250 MS/s
+for 2.44140625, 10.009765625, 39.0625 and 78.125 MHz. Both instruments use
+the same ADC calibration. This comparison checks relative scaling only.
+
+## Checking Python measurements
+
+On ALPHA250 and Red Pitaya, `phase_noise()` and `frequency_noise()` average
+distinct valid phase snapshots. Successive captures can overlap. The client
+waits for settling or a new sequence, raises `TimeoutError` if progress stalls,
+and raises `RuntimeError` on overrange, DMA errors, sample gaps or invalidation
+during transfer. These helpers require the V1 precision status and phase
+snapshot RPCs.
+
+A valid capture can still contain only input noise. If you know the expected
+input power, set a floor above the measured muted level and below the weakest
+carrier you intend to measure. For example, on a loopback with a +2 dBm tone
+and a muted level below −59 dBm, use
+`analyzer.phase_noise(navg=10, min_carrier_dbm=-30)`. A low or nonfinite
+reading aborts the average with `RuntimeError`. The default skips this check.
+Power is a separate live reading after each snapshot. It cannot certify the
+presence or frequency of a carrier throughout the captured window.
 
 ## Sample coverage
 
