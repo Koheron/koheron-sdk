@@ -15,9 +15,9 @@ driver = AdcDacBram(client)
 print('DAC size = {}'.format(driver.dac_size))
 print('ADC size = {}'.format(driver.adc_size))
 
-sampling_frequency = 250e6 # Hz
+sampling_frequency = 125e6  # Hz, adc_clk in memory.yml
 t = np.arange(driver.dac_size) / sampling_frequency
-t_us = 1e6 * t
+t_us = 1e6 * np.arange(driver.adc_size) / sampling_frequency
 
 # Set modulation on DAC
 amp_mod = 0.99
