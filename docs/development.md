@@ -8,29 +8,30 @@ for your board and `HOST` with the board's IP address or hostname.
 
 ## Configuration
 
-`CFG` selects the instrument's `config.mk`:
+`CFG` points to the instrument makefile. Most boards use `config.mk`.
+[Red Pitaya](../boards/red-pitaya/README.md) uses a model-specific file such as
+`stemlab-125-14.mk`. The makefile selects the board, FPGA cores, constraints,
+drivers and web assets. The SDK generates Tcl, C++ and device-tree definitions
+from the registers, memory map and parameters in `memory.yml`.
 
-- `config.mk` defines its name, board, FPGA cores, constraints, drivers and web assets.
-- `memory.yml` defines the memory map, registers, Linux mappings and parameters;
-  it generates Tcl, C++ and device-tree definitions.
+```sh
+make info CFG=examples/alpha250/fft/config.mk FORMAT=json
+```
 
-`SDK_PATH` is the SDK root; `PROJECT_PATH` contains `config.mk`.
-`make info CFG=... FORMAT=json` reports resolved settings, inputs and artifact
-paths without building.
-Equivalent paths to an instrument inside the SDK share the same build cache.
-An instrument outside the SDK uses `tmp/.external/<path-hash>` so its artifacts
-stay inside the selected `TMP` directory.
+Under `settings`, `INSTRUMENT_ZIP` is the deployment archive and `RELEASE_ZIP`
+is the SD image archive. `make info` resolves paths without building either file.
 
-Vivado/Vitis default to `/tools/Xilinx/2025.1`. Select another installed release
-with `VIVADO_VERSION=...`, or override `VIVADO_PATH` and `VITIS_PATH`.
-Compiler and runtime OS selections are independent; see
-[compiler settings](../docker/README.md) and [OS settings](../os/README.md#settings).
-`VERBOSE=1` adds build details.
+`SDK_PATH` is the SDK root. `PROJECT_PATH` contains the selected makefile.
+Equivalent paths share a cache. External projects use `tmp/.external/<path-hash>`.
+
+Vivado/Vitis default to `/tools/Xilinx/2025.1`. Set `VIVADO_VERSION=2026.1`
+for an installation under `/tools/Xilinx/2026.1`, or specify `VIVADO_PATH`
+and `VITIS_PATH` separately. See [compiler settings](../docker/README.md)
+and [OS settings](../os/README.md#settings). Use `VERBOSE=1` for build details.
 
 ## Make targets
 
-Build and deployment commands require `CFG=.../config.mk`. `make help` lists
-targets; `make list` lists examples.
+Use `make list` to find the `CFG` for your board. `make help` lists targets.
 
 | Command | Purpose |
 | --- | --- |
@@ -41,12 +42,13 @@ targets; `make list` lists examples.
 | `make open_project` | Open the generated Vivado project. |
 | `make server` | Compile the C++ TCP/WebSocket server. |
 | `make web` | Build the instrument's TypeScript/CSS assets. |
-| `make os` | Build the board's Linux root filesystem. |
+| `make os` | Build boot files, kernel, device tree, instrument ZIP, management API and dashboard. |
+| `make base-rootfs` | Build the base Ubuntu filesystem archive. |
 | `make uboot` | Build the bootloader; select its release with `UBOOT_VERSION=...`. |
 | `make image` | Build a bootable SD card image and release ZIP. |
-| `make flash` | Write an existing release ZIP to an SD card; run `image` first. |
+| `make flash` | Write the local image or a [downloaded `RELEASE_ZIP`](../os/README.md#flashing-an-existing-image) to an SD card. |
 | `make run` | Build, upload and start the instrument, then stream logs. |
-| `make deploy` | Build, upload, preflight and activate, then return after confirmed readiness. |
+| `make deploy` | Build, upload, check compatibility and wait for the instrument to start. |
 | `make status HOST=...` | Read the V1 board's service, instrument and operation state. |
 | `make logs HOST=...` | Return recent server logs across invocations; `LOG_LIMIT=100` by default. |
 | `make info CFG=...` | Print resolved configuration, inputs, toolchains and artifact paths. |
@@ -86,19 +88,17 @@ make status HOST=192.168.1.100 FORMAT=json
 make logs HOST=192.168.1.100
 ```
 
-`deploy` builds the package, checks board compatibility, activates it and
-returns after readiness. `run` builds, uploads and starts the instrument, then
-streams logs; Ctrl+C leaves it running. The [board management guide](../os/api/README.md)
-documents the API contracts.
+`deploy` checks board compatibility before activating the instrument.
+If activation fails, the board [attempts to restore the previous installation](../os/api/README.md#installation-and-compatibility).
 
-`TIMEOUT=120` is the default upload, activation and readiness budget;
-the preceding build has its own duration. A timeout does not cancel an operation
-already started on the board. Read `make status HOST=...` before retrying.
-Status and logs default to `TIMEOUT=10`; override it on the command line.
+The 120-second deployment timeout starts after the build. A timed-out
+operation may still be running on the board. Check `make status HOST=...`
+before retrying. Status and logs default to 10 seconds. Set `TIMEOUT` in seconds.
 
 `make logs` returns a finite snapshot with UTC timestamps. `LOG_LIMIT` accepts
-1–2000 entries. `make run` reconnects its log stream from the last cursor and
-falls back to HTTP polling when needed.
+1–2000 entries. `make run` streams logs over WebSocket and resumes
+from the last cursor after a disconnect. If WebSocket is unavailable, it polls
+over HTTP. Ctrl+C ends the stream and leaves the instrument running.
 The [Python upload/run API](https://www.koheron.com/software-development-kit/documentation/v1/python-api/#upload-and-run-an-instrument)
 also returns after deployment for scripts.
 
@@ -126,10 +126,10 @@ synthesis or board access. Install missing Python dependencies with
 `HOST_PYTHON=...` selects another prepared interpreter for inspection,
 diagnostics, host checks and management commands.
 
-`make test CFG=... HOST=...` runs `test.py` or `python/test.py` from the selected
-instrument. `INSTRUMENT_TEST=...` overrides the script. Hardware scripts may
-change acquisition/output settings or open plots. Report host/build checks
-separately from hardware results.
+`make test CFG=... HOST=...` runs the instrument’s `test.py` or `python/test.py`.
+It does not build or deploy the instrument. Set `INSTRUMENT_TEST` to run a
+different script. Check the [wiring instructions](../examples/README.md)
+first, as some scripts drive the DACs.
 
 [CI](../.github/workflows/ci.yml) runs `make check` and C++ client lifecycle
 and protocol regressions.
@@ -148,12 +148,12 @@ as `connect(host, 'fft')`.
 
 ## Instrument packages
 
-For an SDK instrument, the ZIP is `tmp/<project>/<NAME>.zip`, also copied to
-`tmp/<board>/instruments/<NAME>.zip`. It contains:
+For ALPHA250 FFT, `make all` writes `tmp/examples/alpha250/fft/fft.zip` and
+copies it to `tmp/alpha250/instruments/fft.zip`. The ZIP includes these files.
 
 - The FPGA Manager bitstream (`.bit.bin`) and device-tree overlay (`pl.dtbo`).
 - The original Vivado bitstream (`.bit`) for reference.
-- The compiled server (`serverd`) and driver metadata (`drivers.json`).
+- The compiled application (`serverd`) and, for RPC servers, driver metadata (`drivers.json`).
 - Built web assets.
 - A `version` file and `instrument.json` identifying board, architecture, SDK
   commit and runtime requirements for deployment preflight.

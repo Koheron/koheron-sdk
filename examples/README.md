@@ -3,29 +3,14 @@
 [ALPHA15](#alpha15) · [ALPHA250](#alpha250) · [ALPHA250-4](#alpha250-4) ·
 [Red Pitaya](#red-pitaya) · [ZedBoard](#zedboard) · [Kria KR260](#kria-kr260)
 
-## What do you want to measure?
-
-| Question | Start with | What to look for |
-| --- | --- | --- |
-| Which frequencies are present? | FFT or signal analyzer | Peaks at the tone and its harmonics |
-| How stable is an oscillator? | Phase-noise analyzer | Phase fluctuations at offsets from the carrier |
-| What does a filter change? | Vector network analyzer | Gain and phase relative to a direct cable |
-| What happened at a particular instant? | Block RAM (BRAM) | A short record of individual samples |
-| How does a signal evolve over a longer interval? | Direct memory access (DMA) | A longer record in board RAM |
-
 ## Start an instrument
 
-1. Boot a V1 image. Boards ship with V0. If you need an image, see the
-   [downloads below](#v10-sd-images) or [build one](../os/README.md).
-2. Open `http://<board-ip>/` for the running instrument. To switch, go to
-   `http://<board-ip>/koheron/` and click **Run** next to its name.
-3. If the instrument is missing, follow the [host setup](../README.md#requirements)
-   and the deployment command in its guide. Deployment replaces the running instrument.
+Open `http://<board-ip>/koheron/` and click **Run** next to an installed instrument.
+The running instrument’s web interface is at `http://<board-ip>/`.
 
-Run shell commands from the SDK root, replacing `192.168.1.100` with the board’s
-address. For Python examples, run `make koheron_python` once. Plotting examples
-need a graphical desktop. Check input ranges and disconnect sensitive loads
-before enabling outputs.
+For source builds, follow the [host setup](../README.md#requirements).
+Run each guide’s commands from the SDK root and replace `192.168.1.100` with
+the board’s address. Python plots require a graphical desktop.
 
 ## V1.0 SD images
 
@@ -58,7 +43,7 @@ the [memory reserved at boot](../os/tests/dma-reservation/README.md).
 
 ## ALPHA15
 
-Use the [signal analyzer](alpha15/signal-analyzer/) for spectra. For raw data, choose by duration.
+Use the [signal analyzer](alpha15/signal-analyzer/) for spectra or one of these instruments for raw samples.
 
 | Instrument | At 15 MS/s | Inputs |
 | --- | --- | --- |
@@ -66,8 +51,8 @@ Use the [signal analyzer](alpha15/signal-analyzer/) for spectra. For raw data, c
 | [DMA](alpha15/adc-dac-dma/) | 280 ms per trigger | One input, sum or difference |
 | [Recorder](alpha15/adc-stream-to-disk/) | Continuous at about 60 MB/s | ADC0 to a file on the host |
 
-- [Decimator](alpha15/decimator/) — Measure slow signals without transferring all 15 million input samples per second.
-- [Voltage-controlled oscillator](alpha15/vco/) — Convert changes in input voltage into changes in output frequency.
+- [Decimator](alpha15/decimator/) — Filter and reduce 15 MS/s to 3,662 samples/s.
+- [Voltage-controlled oscillator](alpha15/vco/) — Each ADC controls one DAC frequency.
 
 ## ALPHA250
 
@@ -91,7 +76,7 @@ Use the [signal analyzer](alpha15/signal-analyzer/) for spectra. For raw data, c
 
 ## Red Pitaya
 
-The FFT, phase-noise analyzer and LED blinker support all four selectors.
+Set `CFG` to the file for your model in the instrument directory.
 
 | Board | Configuration file |
 | --- | --- |
@@ -104,7 +89,7 @@ The FFT, phase-noise analyzer and LED blinker support all four selectors.
 
 | To do this | Use |
 | --- | --- |
-| Check the network and Python connection without any cables on the inputs | [LED blinker](red-pitaya/led-blinker/) |
+| Control the LEDs from Python | [LED blinker](red-pitaya/led-blinker/) |
 | Identify a tone or its harmonics | [FFT](red-pitaya/fft/) |
 | Measure phase fluctuations close to the carrier | [Phase-noise analyzer](red-pitaya/phase-noise-analyzer/) |
 
@@ -124,4 +109,4 @@ The FFT, phase-noise analyzer and LED blinker support all four selectors.
 
 ## Kria KR260
 
-- [Startup test](kria-kr260/test/) — Check that a standalone C++ instrument can load a bitstream, map memory and report readiness.
+- [Startup test](kria-kr260/test/) — Load the bitstream and map registers from standalone C++.

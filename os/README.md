@@ -2,28 +2,25 @@
 
 ## Building and flashing
 
-Build a board image from the SDK root:
+The ALPHA250 preset includes FFT (default), phase-noise analyzer, ADC/DAC BRAM
+and ADC/DAC DMA. Run from the SDK root.
 
 ```sh
+./build.sh --list
 ./build.sh alpha250
 ```
 
-The board preset in `boards/alpha250/build_image.conf` selects FFT as the
-default instrument and adds the other ALPHA250 instruments. Run
-`./build.sh --list` for other boards.
-
 ### Direct image build
 
-To build an image containing only one instrument:
+To include only FFT, build directly from its configuration.
 
 ```sh
-make -j CFG=examples/alpha250/fft/config.mk image
+make image CFG=examples/alpha250/fft/config.mk
 ```
 
-The release ZIP, `tmp/examples/alpha250/fft/alpha250-fft.zip`, contains the
-bootable `.img`. Use [instrument deployment](../docs/development.md#deployment-and-logs)
-for subsequent instrument changes; rebuild the image when its OS, boot files,
-board support or default instruments change.
+Both builds write `tmp/examples/alpha250/fft/alpha250-fft.zip`.
+The archive contains the disk image, its SHA-256 checksum and a build manifest.
+For instrument-only updates, [deploy the instrument ZIP](../docs/development.md#deployment-and-logs).
 
 ### Flashing an existing image
 
