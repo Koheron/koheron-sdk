@@ -526,7 +526,7 @@ See [board definitions](boards),
 - ALPHA15 signal analyzer 0.1.2 waits for the current DMA transfer before
   returning raw samples. On failure, `Dma.get_data` returns a buffer filled
   with `INT32_MIN`. Check for it before masking sample bits.
-  [Raw capture check](examples/alpha15/signal-analyzer/README.md#raw-dma-capture-check)
+  [Raw capture check](examples/alpha15/signal-analyzer/TESTING.md#raw-dma-capture-check)
 - The ALPHA250 FFT loopback sweep now uses the selected sample rate for
   both DAC generation and frequency checks.
 - Fixed ALPHA250 BRAM capture completion, DMA waveform uploads and the FPGA

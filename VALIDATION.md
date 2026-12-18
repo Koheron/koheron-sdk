@@ -121,7 +121,7 @@ both routed designs. The following checks ran on the board.
 
 For [the raw capture fix](https://github.com/Koheron/koheron-sdk/pull/922),
 the updated server temporarily ran with the 0.1.1 FPGA. The
-[DMA freshness check](examples/alpha15/signal-analyzer/README.md#raw-dma-capture-check)
+[DMA freshness check](examples/alpha15/signal-analyzer/TESTING.md#raw-dma-capture-check)
 verified all 30 million words on the first reads after switching between
 sum, difference and ADC0. Hardware timeouts were not injected. The original
 server was restored and all three bands resumed publishing.
@@ -198,11 +198,11 @@ The candidate also passed [GitHub Actions host checks](https://github.com/Kohero
 
 The same candidate passed `web/tests/run.sh alpha15`, including 17 ALPHA15
 signal-analyzer browser tests. Its C++ acquisition regression passed under
-AddressSanitizer and UndefinedBehaviorSanitizer. [ALPHA15 signal-analyzer host checks](examples/alpha15/signal-analyzer/README.md#host-checks)
+AddressSanitizer and UndefinedBehaviorSanitizer. [ALPHA15 signal-analyzer host checks](examples/alpha15/signal-analyzer/TESTING.md#host-checks)
 
 All seven ALPHA250-4 FFT workspace tests passed on `199b8abb`, covering the
 four-input and two-engine mapping, control tuple, and selected-pair frequency
-grid. [ALPHA250-4 FFT host checks](examples/alpha250-4/fft/README.md#host-checks)
+grid. [ALPHA250-4 FFT host checks](examples/alpha250-4/fft/TESTING.md#host-checks)
 
 ### Image builds
 

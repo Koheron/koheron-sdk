@@ -3,7 +3,7 @@ Hardware validation notes — 2026-09-30 to 2026-10-01
 These notes preserve measurements taken during development. Results preceding
 the prefilter section used the old four-sample boxcar and, where stated, the
 former phase-block rejection rule. They are historical evidence, not a
-calibration of the final instrument. See [the instrument README](../README.md)
+calibration of the final instrument. See [the design notes](../DESIGN.md)
 for current behavior and limitations.
 
 Paired acquisition validation — 2026-10-01 after the V1 integration:

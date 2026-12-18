@@ -15,14 +15,14 @@ bus-skew checks passing. The final placement hook was validated by rerunning
 physical optimization on the synthesized and routed instrument. Digital paths
 are 56 ns for Fast P and 80 ns for Fast I, plus 6 ns fast-filter group delay;
 I²/I³ and the phase-noise monitor share the accurate extractor. See the
-[current build results](../../README.md#historical-pr-782-fast-p--i-build-2026-10-07)
+[current build results](../../TESTING.md#historical-pr-782-fast-p--i-build-2026-10-07)
 for that revision's resources, functional checks and hardware-test limits. The
-combined PR 780/782 build is reported separately in the instrument README.
+combined PR 780/782 build is reported separately in the design notes.
 
 These are historical gain-controller measurements, before the shared 24-bit
 accurate extractor and manual Fast P + I path. Their register counts and full
 instrument timing results describe that earlier build. See the [current
-architecture](../../README.md#manual-accurate--fast-p--i) for the production
+architecture](../../DESIGN.md#manual-accurate--fast-p--i) for the production
 interfaces and current validation; gain-only arithmetic remains comparable.
 
 The selected table-gain design supports **16 geometric steps per octave**, prepares gain
@@ -293,7 +293,7 @@ A negative slack is recorded as an experimental result, not a Tcl execution fail
 This section records the narrower gain-table design tested on 2026-10-06,
 before Fast P+I and the shared accurate extractor. Its passing timing and resource
 figures do not apply to the current design; see the
-[instrument README](../../README.md#full-fpga-build) for current build status.
+[design notes](../../TESTING.md#full-fpga-build) for current build status.
 
 That version selected P/PI at two clocks and I2/I3 at three clocks,
 with the fused fast accumulator. `gain_programmer.v` supplies single-cycle RAM
@@ -304,7 +304,7 @@ readback across server restarts. Hardware rejects active-bank writes.
 
 The legacy RPCs retain exact signed 32-bit integer gains, command IDs and return
 layouts. The new geometric RPC and full-precision readback are documented in the
-[instrument README](../../README.md). Both APIs use the existing signed integer
+[design notes](../../DESIGN.md). Both APIs use the existing signed integer
 magnitude limits. The RTL experiments also test larger octaves outside this API
 range. Negative octaves/sub-unity gains are not implemented.
 
@@ -361,7 +361,7 @@ Vivado reports 14 input and 41 output ports without delay constraints. These
 results therefore validate the constrained design and do not establish
 complete external ADC/DAC timing or analog loop performance.
 
-See the [full build/check commands](../../README.md#full-fpga-build). To repeat
+See the [full build/check commands](../../TESTING.md#full-fpga-build). To repeat
 the DAC phase check on the final checkpoint:
 
 ```sh

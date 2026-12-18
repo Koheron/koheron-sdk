@@ -1,40 +1,41 @@
-# Red Pitaya FFT
+# Red Pitaya FFT spectrum analyzer
 
-Build with `make CFG=examples/red-pitaya/fft/stemlab-125-14.mk`. Requires a V1 OS image.
+View the frequency content of an input signal in real time. The FPGA computes a
+fast Fourier transform (FFT) of successive blocks of samples. A steady tone
+appears as a peak. Smaller peaks at multiples of its frequency can reveal
+distortion.
 
-For Gen 2 models, select `stemlab-125-14-gen2.mk`, `stemlab-125-14-pro-gen2.mk`
-or `stemlab-125-14-pro-z7020-gen2.mk` in this directory. All four board
-selectors include `common.mk` and share the FPGA, drivers and web interface.
-Each selector has a separate build directory under `tmp/examples/red-pitaya/fft/`.
-Gen 2 selectors use nominal LV-input calibration until the board is calibrated.
+## Before you start
 
-The 125 MS/s, 14-bit ADC instrument uses a 2048-point FFT. Its interface shares
-`web/fft` with ALPHA250: the workspace, acquisition controls, plotting, history,
-exports, styling and lifecycle. See the [FFT interface guide](../../alpha250/fft/README.md)
-for controls and host regression instructions.
+Use the [V1 OS image](../../../os/README.md#flashing-an-existing-image) for your board. This instrument starts automatically
+with the default image.
 
-The design enables PS GP0 static ID remapping, reducing AXI transaction IDs
-from 12 to 6 bits to simplify crossbar response tracking. This is appropriate
-here because the instrument has only PS masters; disable it if a future PL
-master accesses PL slaves through the PS. See the
-[Processing System 7 guide (PG082)](https://docs.amd.com/api/khub/documents/5SmKudM_4jpvP8OtqGslWA/content).
-The FFT arithmetic, clocks and memory map are unchanged.
+The build command targets the original STEMlab 125-14. For Gen 2, use the
+[selector for your model](../../README.md#red-pitaya).
 
-With Vivado 2026.1 on the XC7Z010-1, this change improved routed worst setup
-slack from -0.099 ns to +0.240 ns (zero failing setup or hold endpoints), and
-reduced synthesis utilization from 15,301 to 15,028 LUTs and from 24,532 to
-23,878 registers. These are results for this build, not a guarantee for other
-tool versions or design changes. External ADC/DAC I/O delay constraints remain
-incomplete, so passing the internal timing check is not full board I/O signoff.
-Build with timing enforcement enabled:
+Check the input range before applying a signal. Gen 2 uses nominal LV
+calibration until calibrated.
+
+## Find a tone
+
+Open `http://<board-ip>/` in a browser.
+
+1. Select the first input and start acquisition.
+2. Apply a 1 MHz sine wave to IN1. Look for a peak near 1 MHz.
+3. Change the tone to 2 MHz. The peak should move with it.
+4. Capture a reference before changing the level to compare the two spectra.
+
+## Optional source build
+
+From the [SDK root](../../../README.md#requirements), use your board’s IP address.
 
 ```sh
-make CFG=examples/red-pitaya/fft/stemlab-125-14.mk VIVADO_VERSION=2026.1 ENFORCE_TIMING=1 fpga
+make deploy CFG=examples/red-pitaya/fft/stemlab-125-14.mk HOST=192.168.1.100
 ```
 
-Two DAC channels use the same DDS/PM IP, board driver and generator widget as
-PNA. Outputs start muted. Carrier and PM settings use 48-bit native phase words;
-carrier and modulation frequencies must stay below 62.5 MHz. The signed
-16-to-14-bit conversion produces half-amplitude DAC output, matching PNA.
-Opening the page only reads settings. The legacy FFT frequency RPC preserves
-output enable and PM settings; use `PhaseModulator` to enable output.
+## Reference
+
+- [Design and usage details](DESIGN.md)
+- [Python examples](python/)
+- [FPGA design](block_design.tcl)
+- [Configuration](stemlab-125-14.mk)

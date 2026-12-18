@@ -17,6 +17,9 @@ files and licenses. Install Xilinx tools separately. `make setup` installs the
 remaining host dependencies, Python environment, Docker and builder images.
 For newer Vivado/Vitis releases, set `VIVADO_VERSION=...`.
 
+[Choose an instrument](examples/README.md) by board and measurement. Each guide
+includes the connections, a first experiment and the expected result.
+
 ## Quick start
 
 From the SDK root, build a V1 ALPHA250 image with FFT as the default instrument
