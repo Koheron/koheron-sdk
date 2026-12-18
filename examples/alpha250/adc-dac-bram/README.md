@@ -1,33 +1,43 @@
-# ALPHA250 ADC/DAC BRAM
+# ALPHA250 ADC/DAC with block RAM
 
-Connect DAC0 to ADC0 and DAC1 to ADC1 for loopback validation. Use a V1 OS image.
-The DAC waveform and each two-channel ADC capture contain 65536 sample times.
+Play a waveform and capture 65,536 samples per input. The FPGA keeps these short
+records in on-chip block RAM (BRAM). Use this instrument to compare the two
+channels or inspect a waveform without a long DMA transfer.
 
-`get_adc()` triggers a fresh capture and returns only after the FPGA has written
-the complete buffer. The FPGA starts at the next shared DAC/ADC address wrap;
-its completion flag toggles when the final ADC sample is written. The driver
-waits for a change from the pre-trigger flag, so an earlier completed capture
-cannot satisfy a new request. `trigger_acquisition()` also waits for completion.
-Existing RPC signatures and the packed ADC array format are unchanged.
+## Before you start
 
-Clock changes are excluded until capture/readout finishes. With responsive MMIO,
-a capture that fails to complete within 20 ms returns a failed checked result
-instead of stale data. The Python client uses `get_adc_checked()` when available
-and raises an error after consuming the complete reply, keeping RPC framing
-intact. Legacy `get_adc()` returns zeros and logs the timeout. The
-usual boundary wait plus capture takes at most 0.53 ms at 250 MS/s or 0.66 ms
-at 200 MS/s, before polling and readout overhead.
+Use the [ALPHA250 V1.0 image](../../README.md#v10-sd-images).
+Open `http://<board-ip>/koheron/` and click **Run** next to
+`adc-dac-bram` under **Installed instruments**.
 
-Version 0.2.2 requires the matching rebuilt bitstream and server; the additional
-status register is not available in older FPGA designs.
+Connect DAC0 to ADC0 and DAC1 to ADC1. The check drives both outputs. Disconnect
+other equipment from the outputs before running it.
+
+## Check both channels
+
+The script verifies both inputs at 200 and 250 MS/s, including the first capture
+after changing the waveform. A successful run confirms that both inputs see the
+expected tones.
+
+From the SDK root, substitute your board’s address.
 
 ```sh
-bash fpga/cores/address_counter_v1_0/tests/run.sh
-.venv/bin/python3 -m unittest discover -s server/tests -p test_bram_capture.py
-make CFG=examples/alpha250/adc-dac-bram/config.mk all N_CPUS=4
-make CFG=examples/alpha250/adc-dac-bram/config.mk HOST=BOARD_IP deploy
+make koheron_python
+mkdir -p tmp/tests
+HOST=192.168.1.100 LOOPBACK_OUTPUT=tmp/tests/alpha250-bram \
+  .venv/bin/python3 examples/alpha250/adc-dac-bram/validate_loopback.py
 ```
 
-For hardware validation, run `validate_loopback.py` with both loopback cables:
-it checks both inputs at 200 and 250 MS/s, including every first capture after
-replacing a DAC waveform. FPGA/host checks and hardware results are separate.
+## Optional source build
+
+From the [SDK root](../../../README.md#requirements), use your board’s IP address.
+
+```sh
+make deploy CFG=examples/alpha250/adc-dac-bram/config.mk HOST=192.168.1.100
+```
+
+## Reference
+
+- [Design and usage details](DESIGN.md)
+- [FPGA design](block_design.tcl)
+- [Configuration](config.mk)

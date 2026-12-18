@@ -56,9 +56,9 @@ CSV/PNG filenames identify the instrument, board, history view when selected,
 and UTC export time. PNG annotations wrap long names and acquisition labels at
 the displayed plot width while preserving the backing canvas's full resolution.
 
-See the [ALPHA250 interface guide](../../examples/alpha250/fft/README.md),
-[ALPHA250-4 acquisition mapping and limitations](../../examples/alpha250-4/fft/README.md)
-and [ALPHA15 acquisition guide](../../examples/alpha15/signal-analyzer/README.md).
+See the [ALPHA250 interface guide](../../examples/alpha250/fft/DESIGN.md),
+[ALPHA250-4 acquisition mapping and limitations](../../examples/alpha250-4/fft/DESIGN.md)
+and [ALPHA15 acquisition guide](../../examples/alpha15/signal-analyzer/DESIGN.md).
 Run `bash web/tests/run.sh fft` for shared/FFT checks or
 `bash web/tests/run.sh alpha15` for shared/ALPHA15 checks; see the
 [test guide](../../examples/alpha250/fft/tests/README.md).

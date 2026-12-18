@@ -4,7 +4,7 @@ This file records PR 780's extractor arithmetic and historical standalone DPLL
 benchmarks. The combined instrument uses this extractor after PR 782's accurate
 prefilter and shares its output with feedback and monitoring. Its controller,
 programming protocol, latency and full-instrument build results are documented
-in the [instrument README](../../README.md). Controller accumulator widths below
+in the [design notes](../../DESIGN.md). Controller accumulator widths below
 describe PR 780's historical controller, not the selected Fast P + I controller.
 
 The selected extractor retains signed **24-bit IQ** and produces **24-bit phase**,
@@ -85,7 +85,7 @@ The unchanged `check_table_design.tcl` passes for both extractors and all
 controller paths, including the explicit DSP register configurations. Paths
 through the two extractors have +0.187/+0.021 ns setup slack. Synthesis uses
 422 fewer LUTs and eight fewer registers than the previous full design;
-DSP and BRAM usage are unchanged. See the [instrument README](../../README.md)
+DSP and BRAM usage are unchanged. See the [design notes](../../DESIGN.md)
 for the command and qualification limits. No hardware deployment or measurement
 was performed for this change.
 
@@ -96,7 +96,7 @@ preceding them inside the final DSP. This preserves the 15-clock extractor
 latency and all 192,485 checked outputs while giving the canonical unwrapper
 a registered input. The isolated detector route passes with setup +0.071 ns
 and hold +0.043 ns at 250 MHz plus 0.100 ns added uncertainty. Full-instrument
-qualification is separate and is recorded in the instrument README.
+qualification is separate and is recorded in the design notes.
 
 ## Historical PR 780 registered detector pipeline, 2026-10-07
 

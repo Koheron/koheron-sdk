@@ -1,56 +1,39 @@
-# ALPHA250-4 FFT
+# ALPHA250-4 FFT spectrum analyzer
 
-Select this instrument with `CFG=examples/alpha250-4/fft/config.mk`.
-V1 instruments require a V1 OS image; the image supplied with the board is V0.
+View the frequency content of an input signal in real time. The FPGA computes a
+fast Fourier transform (FFT) of successive blocks of samples. A steady tone
+appears as a peak. Smaller peaks at multiples of its frequency can reveal
+distortion.
 
-```sh
-make validate CFG=examples/alpha250-4/fft/config.mk
-make web CFG=examples/alpha250-4/fft/config.mk
-make -j CFG=examples/alpha250-4/fft/config.mk
-make CFG=examples/alpha250-4/fft/config.mk HOST=192.168.1.100 run
-```
+## Before you start
 
-`run` streams logs. Ctrl+C stops the stream and leaves the instrument running.
+Use the [ALPHA250-4 V1.0 image](../../README.md#v10-sd-images).
+This instrument starts automatically on first boot.
 
-The interface uses the same FFT workspace as ALPHA250, ALPHA15 and Red Pitaya:
-pause/resume, visible-range peak readout, references, one-second linear PSD
-averaging, max hold, spectrogram, occurrence density, CSV and PNG exports.
-There is no RF DAC generator on ALPHA250-4. Precision DACs use the shared digit
-editor: type and press Enter, or select a digit and tune with arrows or the
-mouse wheel. Startup reads settings without writing outputs. Board telemetry
-runs once per second and stops on exit.
+Use an external source within the input ratings. This board has four RF inputs
+and no RF signal generator.
 
-The four input buttons map to the existing two-engine acquisition protocol:
-ADC 0/1 select channels 0/1 on the first ADC pair; ADC 2/3 select channels 0/1
-on the second pair. The channel selection applies to both engines in hardware;
-the displayed pair is selected locally. The adapter retains the existing
-`ddIdd` control tuple and reads the window and reference separately. Bins use
-`k * fs / N`, with DC at zero, using the selected pair's sample rate. dBm
-conversion also uses that sample rate and the returned window coefficients.
+## Find a tone
 
-Settings changes suspend spectrum reads until controls are read back; replies
-already in flight are discarded. Reference frames keep their original channel,
-sample rate and window metadata. This is a web-interface update: server and
-FPGA acquisition remain unchanged, including their existing accumulator timing
-and buffering. It does not introduce acquisition-generation tagging or guarantee
-that the first server buffer after a settings change contains only new settings.
+Open `http://<board-ip>/` in a browser.
 
-## Host checks
+1. Select ADC 0 and start acquisition.
+2. Apply a 1 MHz sine wave to IN0. Look for a peak near 1 MHz.
+3. Change the tone to 2 MHz. The peak should move with it.
+4. Capture a reference before changing the level to compare the two spectra.
+
+## Optional source build
+
+From the [SDK root](../../../README.md#requirements), use your board’s IP address.
 
 ```sh
-bash web/tests/run.sh fft
+make deploy CFG=examples/alpha250-4/fft/config.mk HOST=192.168.1.100
 ```
 
-`tests/test_workspace.cjs` mounts the real templates, decoder and shared
-workspace with simulated board I/O. It checks startup, four-input command and
-engine mapping, selected-pair frequency/voltage conversions, binary tuple
-layout, settings changes, in-flight replies, references, pause, history,
-CSV/PNG exports, precision readbacks, connection failure and teardown.
+## Reference
 
-Host checks and web builds do not validate numerical calibration, acquisition
-on a board or FPGA timing; those need separate hardware/build validation.
-
-The shared [reference controls](../../alpha250/fft/README.md)
-keep up to eight named captures with individual visibility and removal.
-Save all / Load preserve the collection and acquisition settings in a
-JSON file for later comparisons. Save before closing or reloading the page.
+- [Design and usage details](DESIGN.md)
+- [Test procedures and results](TESTING.md)
+- [Python examples](python/)
+- [FPGA design](block_design.tcl)
+- [Configuration](config.mk)
