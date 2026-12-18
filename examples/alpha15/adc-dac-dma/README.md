@@ -10,9 +10,8 @@ the difference. Playback and capture start separately.
 
 On the V1 image, run `adc-dac-dma` from `http://<board-ip>/koheron/`.
 
-## Deploy from source
-
 ```sh
+# Optional build from source
 make deploy CFG=examples/alpha15/adc-dac-dma/config.mk HOST=192.168.1.100
 ```
 

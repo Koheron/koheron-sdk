@@ -1,11 +1,8 @@
 # ALPHA250 chirp response measurement
 
-Measures the magnitude and phase response from OUT0 to IN0. DAC0 generates
-a logarithmic sweep from 500 Hz to 110 MHz in 250 ms. ADC0 captures
-64 Mi samples at 250 MS/s. Python reconstructs the reference and plots
-the response, including the converters and cable.
-
-## Deploy from source
+DAC0 sweeps logarithmically from 500 Hz to 110 MHz in 250 ms. ADC0 captures
+64 Mi samples at 250 MS/s. Python reconstructs the sweep to plot magnitude
+and phase from OUT0 to IN0, including the converters and cable.
 
 ```sh
 make deploy CFG=examples/alpha250/adc-dma-chirp/config.mk HOST=192.168.1.100

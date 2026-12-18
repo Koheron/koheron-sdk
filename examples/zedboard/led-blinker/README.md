@@ -1,13 +1,12 @@
 # ZedBoard LED blinker
 
-Controls eight LEDs from Python. Each bit of `set_leds(value)` sets one LED.
-The [example](test.py) writes values 0 through 254 at 10 ms intervals.
+Each bit of `set_leds(value)` controls one of eight LEDs. The [Python example](test.py)
+counts from 0 to 254 in 10 ms steps.
 
-Starts by default on the V1 image.
-
-## Deploy from source
+Starts on boot with the V1 image.
 
 ```sh
+# Optional build from source
 make deploy CFG=examples/zedboard/led-blinker/config.mk HOST=192.168.1.100
 ```
 

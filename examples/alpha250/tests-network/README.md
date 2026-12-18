@@ -1,10 +1,7 @@
 # ALPHA250 network throughput
 
-Measures TCP throughput from the board to Python. The benchmark times five
-64 MiB ADC transfers, then requests vectors from 100 bytes to 128 MiB and
-plots median throughput in MiB/s against payload size.
-
-## Deploy from source
+Times five 64 MiB ADC transfers over TCP, then plots median throughput
+to Python (MiB/s) for payloads from 100 bytes to 128 MiB.
 
 ```sh
 make deploy CFG=examples/alpha250/tests-network/config.mk HOST=192.168.1.100

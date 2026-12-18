@@ -1,9 +1,7 @@
 # ALPHA15 voltage-controlled oscillator
 
-Two voltage-controlled oscillators. Each ADC controls the frequency of its
-corresponding DAC. Increasing the gain setting by one halves the sensitivity.
-
-## Deploy from source
+Each ADC controls its corresponding DAC frequency. Each increment of the
+gain setting halves the sensitivity.
 
 ```sh
 make deploy CFG=examples/alpha15/vco/config.mk HOST=192.168.1.100

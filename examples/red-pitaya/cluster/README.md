@@ -1,11 +1,9 @@
 # Red Pitaya four-board synchronization
 
-Synchronizes four STEMlab boards. The first board supplies the clock to the
-other three through the [wired chain](https://www.koheron.com/blog/2016/11/29/red-pitaya-cluster).
+The first STEMlab supplies the clock to the other three boards in the
+[wired chain](https://www.koheron.com/blog/2016/11/29/red-pitaya-cluster).
 
 Original STEMlab 125-14 only.
-
-## Deploy from source
 
 ```sh
 make deploy CFG=examples/red-pitaya/cluster/stemlab-125-14.mk HOST=192.168.1.100

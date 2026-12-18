@@ -11,8 +11,6 @@ Web interface at `http://<board-ip>/`.
 
 Original STEMlab 125-14 only.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/red-pitaya/vector-network-analyzer/stemlab-125-14.mk HOST=192.168.1.100
 ```

@@ -4,8 +4,6 @@ Records four simultaneous inputs at 200 MS/s. The default capture contains
 16 million samples per channel (80 ms, 128 MB). The NumPy file stores signed
 16-bit ADC codes with one row per sample time and columns IN0 through IN3.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/alpha250-4/adc-dma/config.mk HOST=192.168.1.100
 ```

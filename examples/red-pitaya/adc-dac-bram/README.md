@@ -5,8 +5,6 @@ Each channel holds 16,384 samples at 125 MS/s (131.072 µs).
 
 Original STEMlab 125-14 only.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/red-pitaya/adc-dac-bram/stemlab-125-14.mk HOST=192.168.1.100
 ```

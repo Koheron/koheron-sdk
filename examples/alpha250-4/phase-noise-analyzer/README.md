@@ -1,16 +1,9 @@
 # ALPHA250-4 phase-noise analyzer
 
-Measures phase differences between pairs of RF inputs at 200 or 250 MS/s.
-
-| Trace | Quantity |
-| --- | --- |
-| X | Phase difference between IN0 and IN1 |
-| Y | Phase difference between IN2 and IN3 |
-| XY | Cross-spectrum of X and Y |
+Measures phase differences across IN0–IN1 (X) and IN2–IN3 (Y) at 200 or
+250 MS/s. XY is the cross-spectrum of X and Y.
 
 Web interface at `http://<board-ip>/`.
-
-## Deploy from source
 
 ```sh
 make deploy CFG=examples/alpha250-4/phase-noise-analyzer/config.mk HOST=192.168.1.100

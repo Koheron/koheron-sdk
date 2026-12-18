@@ -5,9 +5,8 @@ can replace the program without rebuilding the bitstream.
 
 On the V1 image, run `picoblaze` from `http://<board-ip>/koheron/`.
 
-## Deploy from source
-
 ```sh
+# Optional build from source
 make deploy CFG=examples/zedboard/picoblaze/config.mk HOST=192.168.1.100
 ```
 

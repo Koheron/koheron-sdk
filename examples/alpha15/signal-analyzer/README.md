@@ -6,11 +6,10 @@ dBV, dBV/√Hz and nV/√Hz.
 
 Sum and difference require matching input ranges (2 V or 8 V).
 
-Starts by default on the [V1.0 image](../../README.md#v10-sd-images). Web interface at `http://<board-ip>/`.
-
-## Deploy from source
+Starts on boot with the [V1.0 image](../../README.md#v10-sd-images). Web interface at `http://<board-ip>/`.
 
 ```sh
+# Optional build from source
 make deploy CFG=examples/alpha15/signal-analyzer/config.mk HOST=192.168.1.100
 ```
 

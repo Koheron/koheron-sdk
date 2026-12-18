@@ -3,11 +3,10 @@
 Standalone C++ instrument without an RPC server. After loading the bitstream
 and mapping memory, [main.cpp](main.cpp) logs `Server alive` once a second.
 
-Starts by default on the V1 image.
-
-## Deploy from source
+Starts on boot with the V1 image.
 
 ```sh
+# Optional build from source
 make deploy CFG=examples/kria-kr260/test/config.mk HOST=192.168.1.100
 ```
 

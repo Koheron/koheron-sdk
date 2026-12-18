@@ -5,11 +5,10 @@ oscillator. The two outputs can generate phase-modulated test signals.
 
 On the V1 image, run `phase-noise-analyzer` from `http://<board-ip>/koheron/`. Web interface at `http://<board-ip>/`.
 
-[Gen 2 selectors](../../README.md#red-pitaya) are also available.
-
-## Deploy from source
+For Gen 2, substitute the [model-specific CFG](../../README.md#red-pitaya).
 
 ```sh
+# Optional build from source
 make deploy CFG=examples/red-pitaya/phase-noise-analyzer/stemlab-125-14.mk HOST=192.168.1.100
 ```
 

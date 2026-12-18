@@ -9,8 +9,6 @@ Recalibrate after changing cables or sweep settings.
 
 Web interface at `http://<board-ip>/`.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/alpha250/vector-network-analyzer/config.mk HOST=192.168.1.100
 ```

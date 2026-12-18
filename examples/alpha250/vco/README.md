@@ -7,8 +7,6 @@ For signed ADC code `a`, the frequency shift is approximately
 `a × 250 MHz / (65536 × 2^gain)`. Increasing `gain` by one halves the
 sensitivity. Gain 48 gives minimum sensitivity and leaves the output active.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/alpha250/vco/config.mk HOST=192.168.1.100
 ```

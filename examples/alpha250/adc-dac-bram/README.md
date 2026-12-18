@@ -5,9 +5,8 @@ Each input holds 65,536 samples (262 µs at 250 MS/s or 328 µs at 200 MS/s).
 
 On the V1 image, run `adc-dac-bram` from `http://<board-ip>/koheron/`.
 
-## Deploy from source
-
 ```sh
+# Optional build from source
 make deploy CFG=examples/alpha250/adc-dac-bram/config.mk HOST=192.168.1.100
 ```
 

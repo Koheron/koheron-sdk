@@ -1,11 +1,9 @@
 # Red Pitaya single ADC readings
 
-Reads both ADCs as a pair of raw codes. The [Python client](test.py) also
-exposes `set_dac(value, channel)` for setting a constant output.
+Reads both raw ADC codes together. The [Python client](test.py) sets a
+constant output with `set_dac(value, channel)`.
 
 Original STEMlab 125-14 only.
-
-## Deploy from source
 
 ```sh
 make deploy CFG=examples/red-pitaya/adc-dac/stemlab-125-14.mk HOST=192.168.1.100

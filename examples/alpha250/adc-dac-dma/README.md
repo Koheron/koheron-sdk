@@ -1,14 +1,12 @@
 # ALPHA250 ADC/DAC with DMA
 
-Plays a waveform from board RAM and records one ADC at a time. Direct memory
-access (DMA) transfers samples between RAM and the converters. The DAC and
-ADC buffers each occupy 64 MiB.
+Plays a waveform from RAM and records one ADC at a time. Playback and
+capture each use a 64 MiB buffer.
 
 On the V1 image, run `adc-dac-dma` from `http://<board-ip>/koheron/`.
 
-## Deploy from source
-
 ```sh
+# Optional build from source
 make deploy CFG=examples/alpha250/adc-dac-dma/config.mk HOST=192.168.1.100
 ```
 

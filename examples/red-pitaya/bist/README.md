@@ -5,8 +5,6 @@ The client saves the results in `tmp/bist-results/report.json`.
 
 Original STEMlab 125-14 only.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/red-pitaya/bist/stemlab-125-14.mk HOST=192.168.1.100
 ```

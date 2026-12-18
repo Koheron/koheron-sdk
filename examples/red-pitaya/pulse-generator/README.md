@@ -5,8 +5,6 @@ during each pulse. The FIFO omits the gaps between pulses.
 
 Original STEMlab 125-14 only.
 
-## Deploy from source
-
 ```sh
 make deploy CFG=examples/red-pitaya/pulse-generator/stemlab-125-14.mk HOST=192.168.1.100
 ```

@@ -1,11 +1,9 @@
 # Red Pitaya LED blinker
 
-Controls eight LEDs from Python. Each bit of `set_leds(value)` sets one LED.
-The [example](test.py) writes values 0 through 254 at 10 ms intervals.
+Each bit of `set_leds(value)` controls one of eight LEDs. The [Python example](test.py)
+counts from 0 to 254 in 10 ms steps.
 
-[Gen 2 selectors](../../README.md#red-pitaya) are also available.
-
-## Deploy from source
+For Gen 2, substitute the [model-specific CFG](../../README.md#red-pitaya).
 
 ```sh
 make deploy CFG=examples/red-pitaya/led-blinker/stemlab-125-14.mk HOST=192.168.1.100

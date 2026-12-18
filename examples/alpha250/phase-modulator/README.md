@@ -1,12 +1,9 @@
 # ALPHA250 phase modulator
 
-Generates two independent phase-modulated carriers at 250 MS/s.
-Each DAC runs at full digital amplitude. The deviation setting controls
-phase in degrees.
+Generates two independent phase-modulated carriers at 250 MS/s and full
+digital amplitude. Set peak deviation in degrees.
 
 Web interface at `http://<board-ip>/`.
-
-## Deploy from source
 
 ```sh
 make deploy CFG=examples/alpha250/phase-modulator/config.mk HOST=192.168.1.100
